@@ -266,6 +266,10 @@
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
             <span>Upload</span>
           </button>
+          <button id="copyInputBtn" type="button" title="Copy Raw Input" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-obsidian-700 transition cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy</span>
+          </button>
           <button id="pasteBtn" type="button" title="Paste from Clipboard" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-obsidian-700 transition cursor-pointer">
             <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
             <span>Paste</span>
@@ -499,6 +503,23 @@
           startIdx = Math.max(firstBrace, firstBracket);
         }
 
+        // Detect CloudWatch / Python / Application Log lines that start with a bracketed log level
+        // e.g. [INFO] 2026-12-04T14:12:03Z uuid request args {'method': 'GET'} : headers {'User-Agent': ...}
+        const logPrefixMatch = text.match(/^\[(INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL|CRITICAL)\]\s*/i);
+        if (logPrefixMatch && firstBrace !== -1) {
+          const extractedLogObj = this.extractStructuredLogEntry(text, logPrefixMatch[1]);
+          if (extractedLogObj) {
+            return {
+              ok: true,
+              empty: false,
+              jsonString: JSON.stringify(extractedLogObj),
+              parsed: extractedLogObj,
+              repairs: this.buildSummaryList(),
+              wasRepaired: true
+            };
+          }
+        }
+
         if (startIdx > 0) {
           const prefix = text.slice(0, startIdx).trim();
           if (prefix.length > 0) {
@@ -547,6 +568,71 @@
             repairs: this.buildSummaryList()
           };
         }
+      }
+
+      /**
+       * Extracts structured metadata and multiple embedded dict/JSON blocks from log lines
+       * like: [INFO] <timestamp> <requestId> request args {...} : headers {...}
+       */
+      extractStructuredLogEntry(text, level) {
+        const result = { level: level.toUpperCase() };
+        let cursor = text.indexOf(']') + 1;
+        const firstBrace = text.indexOf('{', cursor);
+        if (firstBrace === -1) return null;
+
+        // Parse header tokens (timestamp, request/trace UUID, and first label) before first '{'
+        const preamble = text.slice(cursor, firstBrace).trim();
+        const tokens = preamble.split(/\s+/);
+        let labelTokens = [];
+
+        for (const tok of tokens) {
+          if (!result.timestamp && /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}/.test(tok)) {
+            result.timestamp = tok;
+          } else if (!result.request_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tok)) {
+            result.request_id = tok;
+          } else {
+            labelTokens.push(tok);
+          }
+        }
+
+        let currentLabel = labelTokens.join('_').replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'payload';
+        let scanPos = firstBrace;
+        let extractedCount = 0;
+
+        while (scanPos < text.length) {
+          const nextBrace = text.indexOf('{', scanPos);
+          if (nextBrace === -1) break;
+
+          // Check if there is a label between the previous block and this '{' (e.g. ": headers {")
+          if (extractedCount > 0) {
+            const between = text.slice(scanPos, nextBrace).replace(/^[\s:;,-]+|[\s:;,-]+$/g, '').trim();
+            if (between) {
+              currentLabel = between.replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || `payload_${extractedCount + 1}`;
+            } else {
+              currentLabel = `payload_${extractedCount + 1}`;
+            }
+          }
+
+          try {
+            const parser = new FaultTolerantJsonParser(text.slice(nextBrace), (cat, msg) => this.logRepair(cat, msg));
+            const parsedBlock = parser.parseValue();
+            // Avoid key collisions if duplicate labels appear
+            let finalKey = currentLabel;
+            let suffix = 2;
+            while (Object.prototype.hasOwnProperty.call(result, finalKey)) {
+              finalKey = `${currentLabel}_${suffix++}`;
+            }
+            result[finalKey] = parsedBlock;
+            extractedCount++;
+            scanPos = nextBrace + parser.pos;
+          } catch (_) {
+            scanPos = nextBrace + 1;
+          }
+        }
+
+        if (extractedCount === 0) return null;
+        this.logRepair('Log Line Extraction', `Extracted log metadata & ${extractedCount} embedded JSON/dict object${extractedCount > 1 ? 's' : ''}`);
+        return result;
       }
 
       buildSummaryList() {
@@ -1669,6 +1755,10 @@ handleConfigResponse({
     });
 
     // Copy, Minify, Download, Clear, Paste, Upload
+    document.getElementById('copyInputBtn').addEventListener('click', () => {
+      copyTextToClipboard(rawInputEl.value, 'Raw input copied to clipboard');
+    });
+
     document.getElementById('copyOutputBtn').addEventListener('click', () => {
       copyTextToClipboard(state.formattedText, 'Repaired JSON copied to clipboard');
     });

@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>JSON Doctor — Auto-Repair, Formatter & Validator</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 18c-4 0-6 2-6 6v5c0 2-2 3-4 3 2 0 4 1 4 3v5c0 4 2 6 6 6M42 18c4 0 6 2 6 6v5c0 2 2 3 4 3-2 0-4 1-4 3v5c0 4-2 6-6 6' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 25v14M25 32h14' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="pwaManifestLink" rel="manifest" />
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -216,6 +220,12 @@
         <button id="shareUrlBtn" type="button" title="Copy shareable URL with compressed JSON payload" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 transition cursor-pointer">
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Share URL</span>
+        </button>
+
+        <!-- PWA Install App Button (Shown when installable in Chrome/Edge) -->
+        <button id="installAppBtn" type="button" title="Install JSON Doctor as a standalone offline desktop app" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+          <i data-lucide="monitor-down" class="w-3.5 h-3.5"></i>
+          <span>Install App</span>
         </button>
 
         <!-- Theme Toggle -->
@@ -1883,6 +1893,118 @@
       // Initialize Lucide Icons & Load Initial Payload (URL hash or default sample)
       if (window.lucide) lucide.createIcons();
       renderHistoryMenu();
+
+      // =========================================================================
+      // PWA MANIFEST, SERVICE WORKER & INSTALL PROMPT SUPPORT
+      // =========================================================================
+      (function setupPwaSupport() {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#0d9488"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M176 144c-32 0-48 16-48 48v40c0 16-16 24-32 24 16 0 32 8 32 24v40c0 32 16 48 48 48M336 144c32 0 48 16 48 48v40c0 16 16 24 32 24-16 0-32 8-32 24v40c0 32-16 48-48 48" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M256 200v112M200 256h112" stroke="#ffffff" stroke-width="36" stroke-linecap="round"/></svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        const manifestObj = {
+          name: 'JSON Doctor — Auto-Repair & Formatter',
+          short_name: 'JSON Doctor',
+          description: 'Offline-capable deterministic & heuristic JSON auto-repair, formatter, validator, and log parser.',
+          start_url: window.location.pathname || './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#090b10',
+          theme_color: '#10b981',
+          icons: [
+            { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+
+        try {
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestLink = document.getElementById('pwaManifestLink');
+          if (manifestLink) manifestLink.href = manifestUrl;
+        } catch (_) {}
+
+        // Register Offline-First Service Worker (works on HTTPS / localhost / GitHub Pages)
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'json-doctor-offline-v1';
+            const CORE_ASSETS = [
+              './',
+              'https://cdn.tailwindcss.com',
+              'https://unpkg.com/lucide@latest',
+              'https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js'
+            ];
+
+            self.addEventListener('install', event => {
+              event.waitUntil(
+                caches.open(CACHE_NAME).then(cache => {
+                  return Promise.allSettled(CORE_ASSETS.map(url => cache.add(url)));
+                }).then(() => self.skipWaiting())
+              );
+            });
+
+            self.addEventListener('activate', event => {
+              event.waitUntil(
+                caches.keys().then(keys =>
+                  Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+                ).then(() => self.clients.claim())
+              );
+            });
+
+            self.addEventListener('fetch', event => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then(cached => {
+                  const networkFetch = fetch(event.request).then(response => {
+                    if (response && (response.status === 200 || response.type === 'opaque')) {
+                      const copy = response.clone();
+                      caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+                    }
+                    return response;
+                  }).catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
+            });
+          `;
+
+          try {
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch (_) {}
+        }
+
+        // Capture Chrome/Edge Install Prompt
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+
+        window.addEventListener('beforeinstallprompt', e => {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (installBtn) {
+            installBtn.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+          }
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('Installing JSON Doctor desktop app...');
+              installBtn.classList.add('hidden');
+            }
+            deferredPrompt = null;
+          });
+        }
+
+        window.addEventListener('appinstalled', () => {
+          if (installBtn) installBtn.classList.add('hidden');
+          showToast('JSON Doctor installed for offline use!');
+        });
+      })();
 
       const hash = window.location.hash;
       if (hash && hash.startsWith('#data=')) {

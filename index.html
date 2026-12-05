@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JSON Doctor — Auto-Repair, Formatter & Validator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 18c-4 0-6 2-6 6v5c0 2-2 3-4 3 2 0 4 1 4 3v5c0 4 2 6 6 6M42 18c4 0 6 2 6 6v5c0 2 2 3 4 3-2 0-4 1-4 3v5c0 4-2 6-6 6' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 25v14M25 32h14' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -102,8 +103,11 @@
       
       <!-- Brand Identity -->
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-          <i data-lucide="wrench" class="w-5 h-5"></i>
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22 18c-4 0-6 2-6 6v5c0 2-2 3-4 3 2 0 4 1 4 3v5c0 4 2 6 6 6M42 18c4 0 6 2 6 6v5c0 2 2 3 4 3-2 0-4 1-4 3v5c0 4-2 6-6 6" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M32 25v14M25 32h14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+          </svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -370,9 +374,9 @@
       </div>
 
       <!-- VIEW 1: Formatted Syntax-Highlighted Code -->
-      <div id="codeViewContainer" class="flex-1 min-h-0 min-w-0 max-h-full flex overflow-x-auto overflow-y-auto relative">
-        <div id="outputGutter" aria-hidden="true" class="sticky left-0 z-10 select-none py-3 px-2.5 text-right code-font whitespace-pre text-slate-400 dark:text-slate-600 bg-slate-50 dark:bg-obsidian-950 border-r border-slate-200/70 dark:border-obsidian-800 min-w-[3rem] shrink-0 h-fit min-h-full">1</div>
-        <pre id="formattedOutput" class="flex-1 min-w-0 p-3 code-font text-slate-800 dark:text-slate-100 whitespace-pre m-0"></pre>
+      <!-- VIEW 1: Formatted Syntax-Highlighted Code with Collapsible Blocks -->
+      <div id="codeViewContainer" class="flex-1 min-h-0 min-w-0 max-h-full overflow-x-auto overflow-y-auto relative">
+        <div id="formattedOutput" class="min-w-full w-fit min-h-full code-font text-slate-800 dark:text-slate-100"></div>
       </div>
 
       <!-- VIEW 2: Interactive Collapsible Tree View -->
@@ -1112,7 +1116,6 @@
       const rawInput = document.getElementById('rawInput');
       const inputGutter = document.getElementById('inputGutter');
       const inputStats = document.getElementById('inputStats');
-      const outputGutter = document.getElementById('outputGutter');
       const formattedOutput = document.getElementById('formattedOutput');
       const outputStats = document.getElementById('outputStats');
       const statusBadge = document.getElementById('statusBadge');
@@ -1122,26 +1125,33 @@
       const repairReportList = document.getElementById('repairReportList');
       const codeViewContainer = document.getElementById('codeViewContainer');
       const treeViewContainer = document.getElementById('treeViewContainer');
-      const treeRoot = document.getElementById('treeRoot');
       const diffViewContainer = document.getElementById('diffViewContainer');
+      const treeRoot = document.getElementById('treeRoot');
       const diffOutput = document.getElementById('diffOutput');
       const errorStateBox = document.getElementById('errorStateBox');
       const errorMessageText = document.getElementById('errorMessageText');
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
 
-      // Utility: Toast Banner
-      let toastTimeout = null;
+      let toastTimer = null;
       function showToast(msg) {
-        const toast = document.getElementById('toast');
-        document.getElementById('toastMessage').textContent = msg;
+        toastMessage.textContent = msg;
         toast.classList.remove('translate-y-20', 'opacity-0');
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
           toast.classList.add('translate-y-20', 'opacity-0');
-        }, 2200);
+        }, 2400);
       }
 
-      // Utility: Clipboard Copy (iFrame-safe)
-      function copyText(text, label = 'Copied to clipboard') {
+      function copyText(text, successMsg = 'Copied to clipboard') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -1150,23 +1160,23 @@
         ta.select();
         try {
           document.execCommand('copy');
-          showToast(label);
+          showToast(successMsg);
         } catch (_) {
-          showToast('Unable to copy automatically');
+          showToast('Copy failed');
         }
         document.body.removeChild(ta);
       }
 
-      // Recursive Object Key Sorter
       function sortObjectKeys(node) {
-        if (Array.isArray(node)) return node.map(sortObjectKeys);
+        if (Array.isArray(node)) {
+          return node.map(sortObjectKeys);
+        }
         if (node !== null && typeof node === 'object') {
-          return Object.keys(node)
-            .sort((a, b) => a.localeCompare(b))
-            .reduce((acc, k) => {
-              acc[k] = sortObjectKeys(node[k]);
-              return acc;
-            }, {});
+          const sorted = {};
+          Object.keys(node).sort((a, b) => a.localeCompare(b)).forEach(k => {
+            sorted[k] = sortObjectKeys(node[k]);
+          });
+          return sorted;
         }
         return node;
       }
@@ -1191,6 +1201,113 @@
             return `<span class="${cls}">${match}</span>`;
           }
         );
+      }
+
+      // Render Formatted Code with Interactive Line-by-Line Collapsible Block Arrows
+      let collapsedLines = new Set();
+      let cachedFoldBlocks = new Map();
+      let cachedFormattedLines = [];
+
+      function computeFoldBlocks(lines) {
+        const blocks = new Map();
+        const stack = [];
+        lines.forEach((line, idx) => {
+          const trimmed = line.trim();
+          const opens = (trimmed.endsWith('{') || trimmed.endsWith('['));
+          const closes = (trimmed.startsWith('}') || trimmed.startsWith(']'));
+          if (closes && stack.length > 0) {
+            const startIdx = stack.pop();
+            if (idx > startIdx) {
+              blocks.set(startIdx, {
+                endLine: idx,
+                openChar: lines[startIdx].trim().slice(-1),
+                closeText: trimmed
+              });
+            }
+          }
+          if (opens) {
+            stack.push(idx);
+          }
+        });
+        return blocks;
+      }
+
+      function renderFormattedCodeView() {
+        const lines = cachedFormattedLines;
+        const blocks = cachedFoldBlocks;
+        const frag = document.createDocumentFragment();
+        const hiddenRanges = [];
+
+        // Collect active collapsed line ranges
+        Array.from(collapsedLines)
+          .sort((a, b) => a - b)
+          .forEach(startIdx => {
+            const blk = blocks.get(startIdx);
+            if (blk && !hiddenRanges.some(r => startIdx > r.start && startIdx <= r.end)) {
+              hiddenRanges.push({ start: startIdx, end: blk.endLine });
+            }
+          });
+
+        for (let i = 0; i < lines.length; i++) {
+          const enclosingRange = hiddenRanges.find(r => i > r.start && i <= r.end);
+          if (enclosingRange) continue;
+
+          const row = document.createElement('div');
+          row.className = 'flex items-stretch hover:bg-slate-100/70 dark:hover:bg-obsidian-800/40 group';
+
+          // Sticky Line Number + Fold Arrow Gutter
+          const gutter = document.createElement('div');
+          gutter.className = 'sticky left-0 z-10 select-none px-2 text-right text-slate-400 dark:text-slate-600 bg-slate-50 dark:bg-obsidian-950 border-r border-slate-200/70 dark:border-obsidian-800 min-w-[3.75rem] shrink-0 flex items-center justify-end gap-1';
+
+          const numSpan = document.createElement('span');
+          numSpan.textContent = String(i + 1);
+          gutter.appendChild(numSpan);
+
+          const blk = blocks.get(i);
+          if (blk) {
+            const isCollapsed = collapsedLines.has(i);
+            const arrowBtn = document.createElement('button');
+            arrowBtn.type = 'button';
+            arrowBtn.title = isCollapsed ? 'Expand block' : 'Collapse block';
+            arrowBtn.className = 'w-4 h-4 inline-flex items-center justify-center rounded text-[11px] text-slate-500 dark:text-slate-400 hover:text-emerald-500 hover:bg-slate-200/80 dark:hover:bg-obsidian-800 transition cursor-pointer';
+            arrowBtn.textContent = isCollapsed ? '▸' : '▾';
+            arrowBtn.addEventListener('click', () => {
+              if (collapsedLines.has(i)) collapsedLines.delete(i);
+              else collapsedLines.add(i);
+              renderFormattedCodeView();
+            });
+            gutter.appendChild(arrowBtn);
+          } else {
+            const spacer = document.createElement('span');
+            spacer.className = 'w-4 inline-block';
+            gutter.appendChild(spacer);
+          }
+
+          // Code Line Content
+          const codeCell = document.createElement('div');
+          codeCell.className = 'px-3 whitespace-pre flex-1';
+
+          if (blk && collapsedLines.has(i)) {
+            const hiddenCount = blk.endLine - i - 1;
+            codeCell.innerHTML = `${highlightJson(lines[i])} <button type="button" class="inline-flex items-center px-1.5 py-0 mx-0.5 rounded text-[11px] font-sans bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer">... ${hiddenCount} line${hiddenCount === 1 ? '' : 's'} ...</button> ${highlightJson(blk.closeText)}`;
+            const pillBtn = codeCell.querySelector('button');
+            if (pillBtn) {
+              pillBtn.addEventListener('click', () => {
+                collapsedLines.delete(i);
+                renderFormattedCodeView();
+              });
+            }
+          } else {
+            codeCell.innerHTML = highlightJson(lines[i]) || ' ';
+          }
+
+          row.appendChild(gutter);
+          row.appendChild(codeCell);
+          frag.appendChild(row);
+        }
+
+        formattedOutput.innerHTML = '';
+        formattedOutput.appendChild(frag);
       }
 
       // Update Input Gutter & Cursor Position
@@ -1423,8 +1540,10 @@
         if (!raw.trim()) {
           currentParsedValue = null;
           currentFormattedText = '';
+          cachedFormattedLines = [];
+          cachedFoldBlocks = new Map();
+          collapsedLines.clear();
           formattedOutput.innerHTML = '';
-          outputGutter.textContent = '1';
           outputStats.textContent = '0 lines';
           treeRoot.innerHTML = '';
           diffOutput.innerHTML = '';
@@ -1448,11 +1567,13 @@
           const space = indentVal === 'tab' ? '\t' : indentVal === '0' ? 0 : Number(indentVal);
           currentFormattedText = JSON.stringify(processedVal, null, space);
 
-          // Update Formatted View
-          const outLines = currentFormattedText.split('\n').length;
-          outputGutter.textContent = Array.from({ length: outLines }, (_, i) => i + 1).join('\n');
+          // Update Formatted View with Collapsible Blocks
+          cachedFormattedLines = currentFormattedText.split('\n');
+          cachedFoldBlocks = computeFoldBlocks(cachedFormattedLines);
+          collapsedLines.clear();
+          const outLines = cachedFormattedLines.length;
           outputStats.textContent = `${outLines} line${outLines === 1 ? '' : 's'}`;
-          formattedOutput.innerHTML = highlightJson(currentFormattedText);
+          renderFormattedCodeView();
 
           // Update Tree & Diff Views
           renderTreeView(processedVal, document.getElementById('treeSearchInput').value);

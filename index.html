@@ -15,6 +15,8 @@
   
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- LZ-String for URL Hash Compression -->
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -23,15 +25,16 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', 'monospace'],
+            mono: ['JetBrains Mono', 'monospace']
           },
           colors: {
             obsidian: {
-              950: '#09090b',
-              900: '#0f1117',
-              850: '#141720',
-              800: '#1a1e29',
-              700: '#262c3a',
+              950: '#090b10',
+              900: '#0f131a',
+              850: '#141923',
+              800: '#1a202c',
+              700: '#27303f',
+              600: '#374151'
             }
           }
         }
@@ -40,70 +43,30 @@
   </script>
 
   <style>
-    /* Custom Scrollbars for Developer Ergonomics (Always visible, easy to drag) */
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(148, 163, 184, 0.45) rgba(15, 23, 42, 0.06);
-    }
-    html.dark * {
-      scrollbar-color: rgba(100, 116, 139, 0.55) rgba(9, 9, 11, 0.35);
-    }
-
-    ::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(148, 163, 184, 0.12);
-      border-radius: 5px;
-    }
-    html.dark ::-webkit-scrollbar-track {
-      background: rgba(9, 9, 11, 0.45);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.45);
-      border-radius: 5px;
-      border: 2px solid transparent;
-      background-clip: content-box;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(16, 185, 129, 0.75);
-      border: 2px solid transparent;
-      background-clip: content-box;
-    }
-    ::-webkit-scrollbar-corner {
-      background: transparent;
-    }
-
-    /* Line Number & Editor Alignment */
     .code-font {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-ligatures: none;
-      line-height: 1.6;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
+      line-height: 1.55;
+      tab-size: 2;
     }
 
-    /* Syntax Highlighting Tokens */
-    .tok-key { color: #38bdf8; }       /* Sky 400 */
-    .tok-str { color: #4ade80; }       /* Green 400 */
-    .tok-num { color: #fb923c; }       /* Orange 400 */
-    .tok-bool { color: #c084fc; }      /* Purple 400 */
-    .tok-null { color: #f472b6; font-style: italic; } /* Pink 400 */
-    .tok-punc { color: #94a3b8; }      /* Slate 400 */
+    .syn-key { color: #0284c7; }
+    .syn-string { color: #059669; }
+    .syn-number { color: #d97706; }
+    .syn-boolean { color: #7c3aed; }
+    .syn-null { color: #dc2626; }
 
-    html:not(.dark) .tok-key { color: #0284c7; }
-    html:not(.dark) .tok-str { color: #16a34a; }
-    html:not(.dark) .tok-num { color: #ea580c; }
-    html:not(.dark) .tok-bool { color: #9333ea; }
-    html:not(.dark) .tok-null { color: #db2777; font-style: italic; }
-    html:not(.dark) .tok-punc { color: #64748b; }
+    .dark .syn-key { color: #38bdf8; }
+    .dark .syn-string { color: #34d399; }
+    .dark .syn-number { color: #fbbf24; }
+    .dark .syn-boolean { color: #c084fc; }
+    .dark .syn-null { color: #f87171; }
 
-    /* Tree View Connector Lines */
-    .tree-children {
-      border-left: 1px dashed rgba(148, 163, 184, 0.25);
-      margin-left: 0.65rem;
-      padding-left: 0.85rem;
-    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
 
     /* Subtle Glow for Primary Action */
     .btn-repair-glow {
@@ -112,13 +75,30 @@
     .btn-repair-glow:hover {
       box-shadow: 0 0 25px -3px rgba(16, 185, 129, 0.65);
     }
+
+    /* Resizable Split-Pane Divider */
+    @media (min-width: 1024px) {
+      #workspaceMain {
+        display: flex;
+        flex-direction: row;
+        gap: 0;
+      }
+      #leftPane {
+        width: 50%;
+        min-width: 260px;
+      }
+      #rightPane {
+        flex: 1 1 0%;
+        min-width: 260px;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-obsidian-950 dark:text-slate-100 h-screen max-h-screen overflow-hidden flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200 transition-colors duration-150">
 
   <!-- Top Navigation & Control Bar -->
   <header class="shrink-0 z-30 border-b border-slate-200 dark:border-obsidian-700/80 bg-white/90 dark:bg-obsidian-900/90 backdrop-blur-md">
-    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       
       <!-- Brand Identity -->
       <div class="flex items-center gap-3">
@@ -130,22 +110,22 @@
             <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">JSON Doctor</h1>
             <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-semibold">Auto-Repair Engine</span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Deterministic AST & heuristic recovery for malformed JSON, Python dicts & LLM logs</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden xl:block">Deterministic AST & heuristic recovery for malformed JSON, NDJSON, JWTs & logs</p>
         </div>
       </div>
 
       <!-- Primary Toolbar Controls -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         
         <!-- Sample Payloads Dropdown -->
         <div class="relative" id="sampleDropdownContainer">
-          <button id="sampleMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
+          <button id="sampleMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
             <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-amber-500"></i>
-            <span>Load Broken Sample</span>
+            <span>Samples</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
           </button>
           
-          <div id="sampleMenu" class="hidden absolute right-0 sm:left-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-obsidian-850 border border-slate-200 dark:border-obsidian-700 shadow-xl py-1.5 z-50">
+          <div id="sampleMenu" class="hidden absolute right-0 sm:left-0 mt-1.5 w-76 rounded-xl bg-white dark:bg-obsidian-850 border border-slate-200 dark:border-obsidian-700 shadow-xl py-1.5 z-50">
             <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Real-World Broken Payloads</div>
             <button data-sample="llm" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
               <span class="font-semibold text-slate-800 dark:text-slate-200">1. LLM Markdown & Chat Wrapper</span>
@@ -153,22 +133,51 @@
             </button>
             <button data-sample="python" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
               <span class="font-semibold text-slate-800 dark:text-slate-200">2. Python Dict & Literals</span>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">Single quotes, True, False, None, tuple-like</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Single quotes, True, False, None, hex</span>
+            </button>
+            <button data-sample="nested_jwt" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">3. Double-Encoded JSON & JWT Log</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Stringified JSON payloads + Bearer JWT token</span>
+            </button>
+            <button data-sample="ndjson_logs" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
+              <span class="font-semibold text-slate-800 dark:text-slate-200">4. Multi-Line Server Logs & NDJSON</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Batch [INFO]/[ERROR] lines into a single JSON array</span>
             </button>
             <button data-sample="truncated" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">3. Truncated Streamed API Response</span>
+              <span class="font-semibold text-slate-800 dark:text-slate-200">5. Truncated Streamed API Response</span>
               <span class="text-[11px] text-slate-500 dark:text-slate-400">Cut off mid-string & missing closing brackets</span>
             </button>
             <button data-sample="js_messy" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">4. Messy JS Config / JSONP</span>
+              <span class="font-semibold text-slate-800 dark:text-slate-200">6. Messy JS Config / JSONP</span>
               <span class="text-[11px] text-slate-500 dark:text-slate-400">callback(...), comments, unquoted keys, NaN</span>
-            </button>
-            <button data-sample="missing_commas" class="sample-item w-full text-left px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-obsidian-800 flex flex-col gap-0.5 transition">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">5. Missing Commas & Concatenated Strings</span>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">Unescaped newlines, "a" + "b", missing colons</span>
             </button>
           </div>
         </div>
+
+        <!-- Local History Dropdown -->
+        <div class="relative" id="historyDropdownContainer">
+          <button id="historyMenuBtn" type="button" title="Recent Repaired Snippets" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-sky-500"></i>
+            <span class="hidden sm:inline">History</span>
+            <span id="historyCountBadge" class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-obsidian-700 text-slate-600 dark:text-slate-300">0</span>
+          </button>
+
+          <div id="historyMenu" class="hidden absolute right-0 mt-1.5 w-80 rounded-xl bg-white dark:bg-obsidian-850 border border-slate-200 dark:border-obsidian-700 shadow-xl py-1.5 z-50">
+            <div class="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-obsidian-800">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Recent Sessions (Local)</span>
+              <button id="clearHistoryBtn" type="button" class="text-[11px] text-rose-500 hover:underline cursor-pointer">Clear All</button>
+            </div>
+            <div id="historyList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-obsidian-800/60">
+              <div class="px-3 py-4 text-xs text-slate-400 text-center">No saved history yet</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unescape / Deep-Parse Toggle -->
+        <button id="deepParseBtn" type="button" title="Recursively unwrap escaped JSON strings & decode JWT tokens" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Deep-Parse Strings</span>
+        </button>
 
         <!-- Indentation Selector -->
         <div class="flex items-center bg-slate-100 dark:bg-obsidian-800 rounded-lg p-0.5 border border-slate-200 dark:border-obsidian-700 text-xs">
@@ -184,19 +193,25 @@
         <!-- Sort Keys Toggle -->
         <button id="sortKeysBtn" type="button" title="Recursively sort object keys alphabetically" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
           <i data-lucide="arrow-down-a-z" class="w-3.5 h-3.5"></i>
-          <span class="hidden md:inline">Sort Keys</span>
+          <span class="hidden xl:inline">Sort Keys</span>
         </button>
 
         <!-- Auto-Repair Live Toggle -->
-        <label class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-obsidian-700 cursor-pointer select-none">
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-obsidian-700 cursor-pointer select-none">
           <input id="autoRepairToggle" type="checkbox" checked class="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer">
           <span class="text-slate-700 dark:text-slate-200">Auto-Repair</span>
         </label>
 
         <!-- Manual Format & Repair CTA -->
-        <button id="repairNowBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white btn-repair-glow transition cursor-pointer">
+        <button id="repairNowBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white btn-repair-glow transition cursor-pointer">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
           <span>Format & Repair</span>
+        </button>
+
+        <!-- Share Compressed Payload Link -->
+        <button id="shareUrlBtn" type="button" title="Copy shareable URL with compressed JSON payload" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 transition cursor-pointer">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Share URL</span>
         </button>
 
         <!-- Theme Toggle -->
@@ -244,11 +259,11 @@
     </div>
   </section>
 
-  <!-- Main Workspace: Dual Pane Editor (Constrained Viewport Height) -->
-  <main class="flex-1 min-h-0 max-w-[1800px] w-full mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-2 grid-rows-2 lg:grid-rows-1 gap-4 overflow-hidden">
+  <!-- Main Workspace: Dual Pane Editor with Draggable Resizer -->
+  <main id="workspaceMain" class="flex-1 min-h-0 max-w-[1800px] w-full mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 grid-rows-2 lg:flex lg:flex-row gap-4 lg:gap-0 overflow-hidden">
     
     <!-- LEFT PANE: Raw / Broken JSON Input -->
-    <div class="flex flex-col min-h-0 min-w-0 h-full rounded-xl border border-slate-200 dark:border-obsidian-700 bg-white dark:bg-obsidian-900 shadow-sm overflow-hidden">
+    <div id="leftPane" class="flex flex-col min-h-0 min-w-0 h-full rounded-xl border border-slate-200 dark:border-obsidian-700 bg-white dark:bg-obsidian-900 shadow-sm overflow-hidden">
       
       <!-- Input Pane Header -->
       <div class="shrink-0 px-3.5 py-2 border-b border-slate-200 dark:border-obsidian-700/80 bg-slate-50/80 dark:bg-obsidian-850 flex flex-wrap items-center justify-between gap-2">
@@ -306,8 +321,13 @@
       </div>
     </div>
 
+    <!-- DRAGGABLE SPLIT-PANE RESIZER (Desktop Only) -->
+    <div id="splitResizer" title="Drag to resize panes" class="hidden lg:flex w-3.5 shrink-0 cursor-col-resize items-center justify-center group select-none">
+      <div class="w-1 h-12 rounded-full bg-slate-300/80 dark:bg-obsidian-700 group-hover:bg-emerald-500 group-active:bg-emerald-500 transition-colors"></div>
+    </div>
+
     <!-- RIGHT PANE: Repaired & Formatted Output -->
-    <div class="flex flex-col min-h-0 min-w-0 h-full rounded-xl border border-slate-200 dark:border-obsidian-700 bg-white dark:bg-obsidian-900 shadow-sm overflow-hidden">
+    <div id="rightPane" class="flex flex-col min-h-0 min-w-0 h-full rounded-xl border border-slate-200 dark:border-obsidian-700 bg-white dark:bg-obsidian-900 shadow-sm overflow-hidden">
       
       <!-- Output Pane Header & View Switcher -->
       <div class="shrink-0 px-3.5 py-2 border-b border-slate-200 dark:border-obsidian-700/80 bg-slate-50/80 dark:bg-obsidian-850 flex flex-wrap items-center justify-between gap-2">
@@ -403,40 +423,9 @@
   </div>
 
   <!-- Application Logic & Aggressive JSON Repair Engine -->
-  <script type="module">
-    // Attempt to load external jsonrepair library from esm.sh as primary or supplementary engine,
-    // while keeping our comprehensive custom recursive-descent repair engine with full diagnostics!
-    let externalJsonRepair = null;
-    try {
-      const mod = await import('https://esm.sh/jsonrepair@3.12.0');
-      if (mod && typeof mod.jsonrepair === 'function') {
-        externalJsonRepair = mod.jsonrepair;
-      }
-    } catch (e) {
-      // Offline or CDN blocked — our built-in deterministic repair engine handles everything seamlessly.
-      console.info('Running with built-in JSON Doctor Repair Engine.');
-    }
-
+  <script>
     /**
-     * ============================================================================
      * JSON DOCTOR: DETERMINISTIC & HEURISTIC AUTO-REPAIR ENGINE
-     * ============================================================================
-     * Capable of repairing:
-     *  - Markdown code blocks (```json ... ```) and conversational LLM wrappers
-     *  - JSONP wrappers: callbackName({...});
-     *  - Single-line (//) and multi-line (/* *\/) comments
-     *  - Python & JS literals: None -> null, True -> true, False -> false,
-     *    undefined -> null, NaN -> null, Infinity / -Infinity -> null
-     *  - Single-quoted strings ('hello') -> double-quoted strings ("hello")
-     *  - Unquoted object keys ({ foo: "bar" }) -> ({ "foo": "bar" })
-     *  - Unquoted string values ({ status: active }) -> ({ "status": "active" })
-     *  - Concatenated strings ("hello " + "world") -> ("hello world")
-     *  - Unescaped control characters (raw newlines, tabs inside strings)
-     *  - Missing colons between key and value ({ "a" "b" })
-     *  - Missing commas between array elements or object properties
-     *  - Trailing commas in objects and arrays ([1, 2, ])
-     *  - Truncated / incomplete JSON (auto-closing unclosed strings, arrays, objects)
-     *  - Extra stray closing brackets/braces at root or nested levels
      */
     class JsonDoctorEngine {
       constructor() {
@@ -444,1428 +433,1355 @@
         this.counts = new Map();
       }
 
-      logRepair(category, detail) {
+      log(category, detail) {
+        this.repairs.push({ category, detail });
         this.counts.set(category, (this.counts.get(category) || 0) + 1);
-        if (!this.repairs.some(r => r.detail === detail)) {
-          this.repairs.push({ category, detail });
-        }
       }
 
-      repair(rawText) {
+      /**
+       * Main Entry Point: Accepts any raw input and returns { ok, value, repairs, counts, error }
+       */
+      repair(rawInput, options = {}) {
         this.repairs = [];
-        this.counts.clear();
+        this.counts = new Map();
+        const deepParse = Boolean(options.deepParse);
 
-        if (!rawText || !rawText.trim()) {
-          return { ok: true, empty: true, jsonString: '', parsed: null, repairs: [], wasRepaired: false };
+        if (typeof rawInput !== 'string' || !rawInput.trim()) {
+          return { ok: false, error: 'Input is empty.', repairs: [], counts: new Map() };
         }
 
-        // Fast path: check if input is already 100% valid strict JSON
+        let text = rawInput.trim();
+
+        // Fast-path: Check if already strictly valid JSON
         try {
-          const strictParsed = JSON.parse(rawText);
+          let parsed = JSON.parse(text);
+          if (deepParse) {
+            parsed = this.deepUnwrapStrings(parsed);
+          }
           return {
             ok: true,
-            empty: false,
-            jsonString: JSON.stringify(strictParsed),
-            parsed: strictParsed,
-            repairs: [],
-            wasRepaired: false
+            value: parsed,
+            repairs: this.repairs,
+            counts: this.counts,
+            wasAlreadyValid: this.repairs.length === 0
           };
         } catch (_) {
-          // Proceed to multi-stage repair pipeline
+          // Proceed to multi-stage recovery pipeline
         }
 
-        let text = rawText.trim();
-
-        // Stage 1: Strip Markdown code fences (```json ... ```)
-        const fenceMatch = text.match(/```(?:json|javascript|js|python|py|txt)?\s*([\s\S]*?)```/i);
-        if (fenceMatch) {
-          text = fenceMatch[1].trim();
-          this.logRepair('Markdown Wrapper', 'Extracted JSON payload from Markdown ``` code block');
-        } else if (text.startsWith('```')) {
-          text = text.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
-          this.logRepair('Markdown Wrapper', 'Stripped incomplete Markdown code fence');
-        }
-
-        // Stage 2: Strip JSONP callback wrapper e.g. myCallback({...});
-        const jsonpMatch = text.match(/^[a-zA-Z_$][\w$.]*\s*\(\s*([\s\S]*?)\s*\)\s*;?$/);
-        if (jsonpMatch && (jsonpMatch[1].startsWith('{') || jsonpMatch[1].startsWith('['))) {
-          text = jsonpMatch[1].trim();
-          this.logRepair('JSONP Wrapper', 'Unwrapped JSONP function call wrapper');
-        }
-
-        // Stage 3: Strip leading/trailing conversational prose around root { ... } or [ ... ]
-        const firstBrace = text.indexOf('{');
-        const firstBracket = text.indexOf('[');
-        let startIdx = -1;
-        if (firstBrace !== -1 && firstBracket !== -1) {
-          startIdx = Math.min(firstBrace, firstBracket);
-        } else {
-          startIdx = Math.max(firstBrace, firstBracket);
-        }
-
-        // Detect CloudWatch / Python / Application Log lines that start with a bracketed log level
-        // e.g. [INFO] 2026-12-04T14:12:03Z uuid request args {'method': 'GET'} : headers {'User-Agent': ...}
-        const logPrefixMatch = text.match(/^\[(INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL|CRITICAL)\]\s*/i);
-        if (logPrefixMatch && firstBrace !== -1) {
-          const extractedLogObj = this.extractStructuredLogEntry(text, logPrefixMatch[1]);
-          if (extractedLogObj) {
-            return {
-              ok: true,
-              empty: false,
-              jsonString: JSON.stringify(extractedLogObj),
-              parsed: extractedLogObj,
-              repairs: this.buildSummaryList(),
-              wasRepaired: true
-            };
-          }
-        }
-
-        if (startIdx > 0) {
-          const prefix = text.slice(0, startIdx).trim();
-          if (prefix.length > 0) {
-            text = text.slice(startIdx);
-            this.logRepair('Surrounding Text', 'Stripped leading non-JSON text/logs before root token');
-          }
-        }
-
-        // Stage 4: Run character-level Recursive Descent Fault-Tolerant Parser
-        try {
-          const parser = new FaultTolerantJsonParser(text, (cat, msg) => this.logRepair(cat, msg));
-          const parsedValue = parser.parseRoot();
-          const repairedJson = JSON.stringify(parsedValue);
+        // Stage 0: Check for Multi-Line Log Batch or NDJSON
+        const batchResult = this.tryParseBatchLines(text, deepParse);
+        if (batchResult) {
           return {
             ok: true,
-            empty: false,
-            jsonString: repairedJson,
-            parsed: parsedValue,
-            repairs: this.buildSummaryList(),
-            wasRepaired: true
+            value: batchResult,
+            repairs: this.repairs,
+            counts: this.counts,
+            wasAlreadyValid: false
           };
-        } catch (primaryErr) {
-          // Stage 5: Fallback to external esm.sh jsonrepair if available
-          if (externalJsonRepair) {
-            try {
-              const extRepaired = externalJsonRepair(text);
-              const parsed = JSON.parse(extRepaired);
-              this.logRepair('Deep Recovery', 'Recovered malformed syntax using secondary AST pass');
-              return {
-                ok: true,
-                empty: false,
-                jsonString: JSON.stringify(parsed),
-                parsed,
-                repairs: this.buildSummaryList(),
-                wasRepaired: true
-              };
-            } catch (_) {
-              // Fall through to error report
+        }
+
+        // Stage 1: Single-entry log line extraction ([INFO] ... request args {...} : headers {...})
+        const singleLogResult = this.tryParseStructuredLogLine(text);
+        if (singleLogResult !== null) {
+          const finalVal = deepParse ? this.deepUnwrapStrings(singleLogResult) : singleLogResult;
+          return {
+            ok: true,
+            value: finalVal,
+            repairs: this.repairs,
+            counts: this.counts,
+            wasAlreadyValid: false
+          };
+        }
+
+        // Stage 2: Standard single-document normalization & heuristic repair
+        const repairedValue = this.repairSingleDocument(text);
+        if (repairedValue !== undefined) {
+          const finalVal = deepParse ? this.deepUnwrapStrings(repairedValue) : repairedValue;
+          return {
+            ok: true,
+            value: finalVal,
+            repairs: this.repairs,
+            counts: this.counts,
+            wasAlreadyValid: false
+          };
+        }
+
+        return {
+          ok: false,
+          error: 'Could not reconstruct valid JSON syntax from the provided input.',
+          repairs: this.repairs,
+          counts: this.counts
+        };
+      }
+
+      /**
+       * Detects multi-line NDJSON or multiple log entries and returns an Array
+       */
+      tryParseBatchLines(text, deepParse) {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return null;
+
+        // Check if lines are NDJSON (each line starts with { or [)
+        const jsonLikeLines = lines.filter(l => (l.startsWith('{') && l.endsWith('}')) || (l.startsWith('[') && l.endsWith(']')));
+        if (jsonLikeLines.length >= 2 && jsonLikeLines.length >= lines.length * 0.7) {
+          const items = [];
+          for (const line of lines) {
+            const parsed = this.repairSingleDocument(line);
+            if (parsed !== undefined) {
+              items.push(deepParse ? this.deepUnwrapStrings(parsed) : parsed);
             }
           }
+          if (items.length >= 2) {
+            this.log('Merged NDJSON Stream', `Combined ${items.length} newline-delimited JSON objects into an array`);
+            return items;
+          }
+        }
 
-          return {
-            ok: false,
-            empty: false,
-            error: primaryErr.message || 'Could not parse JSON structure',
-            repairs: this.buildSummaryList()
-          };
+        // Check if lines are multi-line server logs ([INFO], [ERROR], [WARN], [DEBUG], ISO timestamps)
+        const logLineRegex = /^(\[(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL)\]|20\d{2}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2})/i;
+        const matchingLogLines = lines.filter(l => logLineRegex.test(l));
+        if (matchingLogLines.length >= 2) {
+          const entries = [];
+          for (const line of lines) {
+            const logObj = this.tryParseStructuredLogLine(line);
+            if (logObj !== null) {
+              entries.push(deepParse ? this.deepUnwrapStrings(logObj) : logObj);
+            } else {
+              const fallbackObj = this.repairSingleDocument(line);
+              if (fallbackObj !== undefined) {
+                entries.push(deepParse ? this.deepUnwrapStrings(fallbackObj) : fallbackObj);
+              }
+            }
+          }
+          if (entries.length >= 2) {
+            this.log('Parsed Multi-Line Logs', `Extracted ${entries.length} structured log entries into JSON array`);
+            return entries;
+          }
+        }
+
+        return null;
+      }
+
+      /**
+       * Extracts structured fields + all embedded JSON/Python dicts from a log line
+       */
+      tryParseStructuredLogLine(line) {
+        const logPrefixMatch = line.match(/^\[(INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL)\]\s*(.*)$/i);
+        const isoPrefixMatch = !logPrefixMatch ? line.match(/^(20\d{2}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)\s+(.*)$/) : null;
+
+        if (!logPrefixMatch && !isoPrefixMatch) return null;
+
+        const blocks = this.extractBalancedBlocks(line);
+        if (blocks.length === 0) return null;
+
+        const result = {};
+        if (logPrefixMatch) {
+          result.level = logPrefixMatch[1].toUpperCase();
+        }
+
+        const headerText = line.slice(0, blocks[0].start).trim();
+        const tsMatch = headerText.match(/(20\d{2}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)/);
+        if (tsMatch) result.timestamp = tsMatch[1];
+
+        const uuidMatch = headerText.match(/\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i);
+        if (uuidMatch) result.request_id = uuidMatch[1];
+
+        let cursor = tsMatch ? headerText.indexOf(tsMatch[0]) + tsMatch[0].length : (logPrefixMatch ? logPrefixMatch[0].indexOf(']') + 1 : 0);
+        if (uuidMatch) {
+          const uuidEnd = headerText.indexOf(uuidMatch[0]) + uuidMatch[0].length;
+          if (uuidEnd > cursor) cursor = uuidEnd;
+        }
+
+        blocks.forEach((blk, idx) => {
+          const labelSlice = line.slice(cursor, blk.start).replace(/^[\s:|-]+|[\s:|-]+$/g, '').trim();
+          const keyName = labelSlice
+            ? labelSlice.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+            : `payload_${idx + 1}`;
+          const parsedBlock = this.repairSingleDocument(blk.text);
+          result[keyName || `payload_${idx + 1}`] = parsedBlock !== undefined ? parsedBlock : blk.text;
+          cursor = blk.end;
+        });
+
+        this.log('Extracted Log Metadata', `Parsed log header and ${blocks.length} embedded object(s)`);
+        return result;
+      }
+
+      /**
+       * Finds top-level balanced {...} or [...] substrings while respecting quotes
+       */
+      extractBalancedBlocks(str) {
+        const blocks = [];
+        let depth = 0;
+        let start = -1;
+        let quote = null;
+
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          const prev = i > 0 ? str[i - 1] : '';
+
+          if (quote) {
+            if (ch === quote && prev !== '\\') quote = null;
+            continue;
+          }
+
+          if (ch === '"' || ch === "'") {
+            quote = ch;
+            continue;
+          }
+
+          if (ch === '{' || ch === '[') {
+            if (depth === 0) {
+              // Skip log level tag like [INFO] at index 0
+              if (i === 0 && /^\[(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE|FATAL)\]/i.test(str)) {
+                const closeIdx = str.indexOf(']');
+                if (closeIdx > 0) {
+                  i = closeIdx;
+                  continue;
+                }
+              }
+              start = i;
+            }
+            depth++;
+          } else if (ch === '}' || ch === ']') {
+            if (depth > 0) {
+              depth--;
+              if (depth === 0 && start !== -1) {
+                blocks.push({ start, end: i + 1, text: str.slice(start, i + 1) });
+                start = -1;
+              }
+            }
+          }
+        }
+        return blocks;
+      }
+
+      /**
+       * Repairs a single malformed JSON / Python dict / JS literal string
+       */
+      repairSingleDocument(raw) {
+        let s = raw.trim();
+
+        // 1. Strip UTF-8 BOM & invisible zero-width characters
+        if (/^\uFEFF|[\u200B-\u200D\u2060]/.test(s)) {
+          s = s.replace(/^\uFEFF|[\u200B-\u200D\u2060]/g, '');
+          this.log('Removed Invisible Chars', 'Stripped BOM or zero-width Unicode characters');
+        }
+
+        // 2. Extract from Markdown code fences
+        const fenceRegex = new RegExp('\\x60\\x60\\x60(?:json|javascript|js|python|py)?\\s*([\\s\\S]*?)\\x60\\x60\\x60', 'i');
+        const fenceMatch = s.match(fenceRegex);
+        if (fenceMatch) {
+          s = fenceMatch[1].trim();
+          this.log('Stripped Markdown Fence', 'Extracted payload from code block');
+        } else if (s.includes('\x60\x60\x60')) {
+          s = s.replace(/\x60\x60\x60(?:json|javascript|js|python|py)?/gi, '').trim();
+          this.log('Stripped Partial Fence', 'Removed unclosed Markdown backtick fence');
+        }
+
+        // 3. Unwrap JSONP or variable assignment (e.g., callback({...}); or const data = {...};)
+        const jsonpMatch = s.match(/^[a-zA-Z_$][\w$.]*\s*\(\s*([\s\S]*?)\s*\)\s*;?$/);
+        if (jsonpMatch) {
+          s = jsonpMatch[1].trim();
+          this.log('Unwrapped JSONP', 'Extracted inner payload from function wrapper');
+        }
+        const assignMatch = s.match(/^(?:export\s+default\s+|(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=\s*)([\s\S]*?);?$/);
+        if (assignMatch) {
+          s = assignMatch[1].trim();
+          this.log('Stripped JS Assignment', 'Extracted object literal from variable declaration');
+        }
+
+        // 4. Trim leading prose before first { or [
+        const firstBrace = s.search(/[\{\[]/);
+        if (firstBrace > 0) {
+          s = s.slice(firstBrace);
+          this.log('Trimmed Leading Prose', 'Removed non-JSON text before opening bracket');
+        }
+
+        // 5. Normalize smart/curly quotes outside or inside strings
+        if (/[\u201C\u201D\u2018\u2019]/.test(s)) {
+          s = s.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+          this.log('Normalized Smart Quotes', 'Converted curly quotes to ASCII quotes');
+        }
+
+        // 6. Token-aware lexical repair
+        s = this.lexicalRepair(s);
+
+        // 7. Close truncated strings & unbalanced brackets/braces
+        s = this.balanceDelimiters(s);
+
+        // 8. Final cleanup of trailing commas before closing brackets
+        const noTrailing = s.replace(/,\s*([\}\]])/g, '$1');
+        if (noTrailing !== s) {
+          s = noTrailing;
+          this.log('Removed Trailing Commas', 'Cleaned trailing commas before closing brackets');
+        }
+
+        try {
+          return JSON.parse(s);
+        } catch (err) {
+          // Secondary fallback: try trimming trailing prose after last } or ]
+          const lastClose = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']'));
+          if (lastClose > 0 && lastClose < s.length - 1) {
+            const trimmed = s.slice(0, lastClose + 1);
+            try {
+              const val = JSON.parse(trimmed);
+              this.log('Trimmed Trailing Prose', 'Removed extra text after closing bracket');
+              return val;
+            } catch (_) {
+              return undefined;
+            }
+          }
+          return undefined;
         }
       }
 
       /**
-       * Extracts structured metadata and multiple embedded dict/JSON blocks from log lines
-       * like: [INFO] <timestamp> <requestId> request args {...} : headers {...}
+       * Single-pass scanner that strips comments, converts single-quoted strings,
+       * quotes unquoted keys/values, converts Python/JS literals, and inserts missing commas.
        */
-      extractStructuredLogEntry(text, level) {
-        const result = { level: level.toUpperCase() };
-        let cursor = text.indexOf(']') + 1;
-        const firstBrace = text.indexOf('{', cursor);
-        if (firstBrace === -1) return null;
-
-        // Parse header tokens (timestamp, request/trace UUID, and first label) before first '{'
-        const preamble = text.slice(cursor, firstBrace).trim();
-        const tokens = preamble.split(/\s+/);
-        let labelTokens = [];
-
-        for (const tok of tokens) {
-          if (!result.timestamp && /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}/.test(tok)) {
-            result.timestamp = tok;
-          } else if (!result.request_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tok)) {
-            result.request_id = tok;
-          } else {
-            labelTokens.push(tok);
-          }
-        }
-
-        let currentLabel = labelTokens.join('_').replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'payload';
-        let scanPos = firstBrace;
-        let extractedCount = 0;
-
-        while (scanPos < text.length) {
-          const nextBrace = text.indexOf('{', scanPos);
-          if (nextBrace === -1) break;
-
-          // Check if there is a label between the previous block and this '{' (e.g. ": headers {")
-          if (extractedCount > 0) {
-            const between = text.slice(scanPos, nextBrace).replace(/^[\s:;,-]+|[\s:;,-]+$/g, '').trim();
-            if (between) {
-              currentLabel = between.replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || `payload_${extractedCount + 1}`;
-            } else {
-              currentLabel = `payload_${extractedCount + 1}`;
-            }
-          }
-
-          try {
-            const parser = new FaultTolerantJsonParser(text.slice(nextBrace), (cat, msg) => this.logRepair(cat, msg));
-            const parsedBlock = parser.parseValue();
-            // Avoid key collisions if duplicate labels appear
-            let finalKey = currentLabel;
-            let suffix = 2;
-            while (Object.prototype.hasOwnProperty.call(result, finalKey)) {
-              finalKey = `${currentLabel}_${suffix++}`;
-            }
-            result[finalKey] = parsedBlock;
-            extractedCount++;
-            scanPos = nextBrace + parser.pos;
-          } catch (_) {
-            scanPos = nextBrace + 1;
-          }
-        }
-
-        if (extractedCount === 0) return null;
-        this.logRepair('Log Line Extraction', `Extracted log metadata & ${extractedCount} embedded JSON/dict object${extractedCount > 1 ? 's' : ''}`);
-        return result;
-      }
-
-      buildSummaryList() {
-        const list = [];
-        for (const [category, count] of this.counts.entries()) {
-          const matching = this.repairs.find(r => r.category === category);
-          list.push({
-            category,
-            count,
-            label: count > 1 ? `${matching.detail} (${count}×)` : matching.detail
-          });
-        }
-        return list;
-      }
-    }
-
-    /**
-     * Character-by-character Fault-Tolerant Recursive Descent JSON Parser
-     * Directly constructs clean JS values while repairing syntax defects on the fly.
-     */
-    class FaultTolerantJsonParser {
-      constructor(src, onRepair) {
-        this.src = src;
-        this.len = src.length;
-        this.pos = 0;
-        this.onRepair = onRepair;
-      }
-
-      parseRoot() {
-        this.skipWhitespaceAndComments();
-        if (this.pos >= this.len) {
-          throw new Error('Input contains no JSON tokens.');
-        }
-
-        const val = this.parseValue();
-        this.skipWhitespaceAndComments();
-
-        if (this.pos < this.len) {
-          const leftover = this.src.slice(this.pos).trim();
-          if (leftover.length > 0) {
-            this.onRepair('Trailing Garbage', 'Ignored trailing characters/prose after root JSON structure');
-          }
-        }
-        return val;
-      }
-
-      skipWhitespaceAndComments() {
-        while (this.pos < this.len) {
-          const ch = this.src[this.pos];
-          if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\u00A0') {
-            this.pos++;
-          } else if (ch === '/' && this.src[this.pos + 1] === '/') {
-            // Single-line comment
-            this.pos += 2;
-            while (this.pos < this.len && this.src[this.pos] !== '\n') {
-              this.pos++;
-            }
-            this.onRepair('Comments', 'Removed single-line (//) comment');
-          } else if (ch === '/' && this.src[this.pos + 1] === '*') {
-            // Multi-line comment
-            this.pos += 2;
-            while (this.pos < this.len && !(this.src[this.pos] === '*' && this.src[this.pos + 1] === '/')) {
-              this.pos++;
-            }
-            this.pos += 2;
-            this.onRepair('Comments', 'Removed multi-line (/* */) comment');
-          } else if (ch === '#') {
-            // Python / Shell style # comment
-            this.pos++;
-            while (this.pos < this.len && this.src[this.pos] !== '\n') {
-              this.pos++;
-            }
-            this.onRepair('Comments', 'Removed hash (#) comment');
-          } else {
-            break;
-          }
-        }
-      }
-
-      parseValue() {
-        this.skipWhitespaceAndComments();
-        if (this.pos >= this.len) {
-          this.onRepair('Truncated Input', 'Substituted null for truncated value at end of stream');
-          return null;
-        }
-
-        const ch = this.src[this.pos];
-
-        if (ch === '{') return this.parseObject();
-        if (ch === '[') return this.parseArray();
-        if (ch === '"' || ch === "'" || ch === '`') return this.parseStringWithConcat();
-        if (ch === '-' || ch === '+' || (ch >= '0' && ch <= '9') || ch === '.') {
-          return this.parseNumberOrLiteral();
-        }
-
-        // Unquoted identifier, boolean, null, Python literal, or unquoted string value
-        return this.parseWordOrUnquotedValue();
-      }
-
-      parseObject() {
-        this.pos++; // consume '{'
-        const obj = {};
-        let first = true;
-
-        while (this.pos < this.len) {
-          this.skipWhitespaceAndComments();
-          if (this.pos >= this.len) {
-            this.onRepair('Missing Closing Brace', 'Added missing closing "}" for unclosed object');
-            return obj;
-          }
-
-          const ch = this.src[this.pos];
-          if (ch === '}') {
-            this.pos++;
-            return obj;
-          }
-
-          if (ch === ']') {
-            // Mismatched bracket closing an object
-            this.pos++;
-            this.onRepair('Mismatched Bracket', 'Replaced stray "]" with closing "}" for object');
-            return obj;
-          }
-
-          if (!first) {
-            if (ch === ',') {
-              this.pos++;
-              this.skipWhitespaceAndComments();
-              // Check trailing comma before '}'
-              if (this.pos < this.len && this.src[this.pos] === '}') {
-                this.pos++;
-                this.onRepair('Trailing Comma', 'Removed trailing comma before "}"');
-                return obj;
-              }
-              if (this.pos >= this.len) {
-                this.onRepair('Trailing Comma', 'Removed trailing comma at end of truncated object');
-                return obj;
-              }
-            } else {
-              this.onRepair('Missing Comma', 'Inserted missing comma between object key-value pairs');
-            }
-          }
-          first = false;
-
-          this.skipWhitespaceAndComments();
-          if (this.pos >= this.len) {
-            this.onRepair('Missing Closing Brace', 'Added missing closing "}"');
-            return obj;
-          }
-          if (this.src[this.pos] === '}') {
-            this.pos++;
-            return obj;
-          }
-
-          // Parse Key
-          const key = this.parseObjectKey();
-
-          this.skipWhitespaceAndComments();
-
-          // Expect ':' (or '=' in Python/ini-like syntax, or missing colon)
-          if (this.pos < this.len && (this.src[this.pos] === ':' || this.src[this.pos] === '=')) {
-            if (this.src[this.pos] === '=') {
-              this.onRepair('Key-Value Separator', 'Converted "=" to ":" in object property');
-            }
-            this.pos++;
-          } else {
-            this.onRepair('Missing Colon', 'Inserted missing ":" after object key');
-          }
-
-          this.skipWhitespaceAndComments();
-
-          // Check if value was omitted before ',' or '}'
-          if (this.pos < this.len && (this.src[this.pos] === ',' || this.src[this.pos] === '}')) {
-            obj[key] = null;
-            this.onRepair('Missing Value', 'Inserted null for property with missing value');
-          } else {
-            obj[key] = this.parseValue();
-          }
-        }
-
-        this.onRepair('Missing Closing Brace', 'Added missing closing "}" at end of input');
-        return obj;
-      }
-
-      parseObjectKey() {
-        const ch = this.src[this.pos];
-        if (ch === '"' || ch === "'" || ch === '`') {
-          return this.parseSingleString();
-        }
-
-        // Unquoted key: read until ':', '=', whitespace, ',', or '}'
-        const start = this.pos;
-        while (this.pos < this.len) {
-          const c = this.src[this.pos];
-          if (c === ':' || c === '=' || c === ',' || c === '}' || c === '{' || c === '[' || c === '\n' || c === '\r' || c === ' ' || c === '\t') {
-            break;
-          }
-          this.pos++;
-        }
-        const rawKey = this.src.slice(start, this.pos).trim();
-        if (!rawKey) {
-          this.pos++;
-          return '_recovered_key';
-        }
-        this.onRepair('Unquoted Keys', 'Wrapped unquoted object key in double quotes');
-        return rawKey;
-      }
-
-      parseArray() {
-        this.pos++; // consume '['
-        const arr = [];
-        let first = true;
-
-        while (this.pos < this.len) {
-          this.skipWhitespaceAndComments();
-          if (this.pos >= this.len) {
-            this.onRepair('Missing Closing Bracket', 'Added missing closing "]" for unclosed array');
-            return arr;
-          }
-
-          const ch = this.src[this.pos];
-          if (ch === ']') {
-            this.pos++;
-            return arr;
-          }
-
-          if (ch === '}') {
-            this.pos++;
-            this.onRepair('Mismatched Bracket', 'Replaced stray "}" with closing "]" for array');
-            return arr;
-          }
-
-          if (!first) {
-            if (ch === ',') {
-              this.pos++;
-              this.skipWhitespaceAndComments();
-              if (this.pos < this.len && this.src[this.pos] === ']') {
-                this.pos++;
-                this.onRepair('Trailing Comma', 'Removed trailing comma before "]"');
-                return arr;
-              }
-              if (this.pos >= this.len) {
-                this.onRepair('Trailing Comma', 'Removed trailing comma at end of truncated array');
-                return arr;
-              }
-            } else {
-              this.onRepair('Missing Comma', 'Inserted missing comma between array elements');
-            }
-          }
-          first = false;
-
-          this.skipWhitespaceAndComments();
-          if (this.pos >= this.len) {
-            this.onRepair('Missing Closing Bracket', 'Added missing closing "]"');
-            return arr;
-          }
-          if (this.src[this.pos] === ']') {
-            this.pos++;
-            return arr;
-          }
-
-          // Handle empty hole in sparse array e.g. [1, , 3]
-          if (this.src[this.pos] === ',') {
-            arr.push(null);
-            this.onRepair('Sparse Array Hole', 'Converted empty array slot to null');
-          } else {
-            arr.push(this.parseValue());
-          }
-        }
-
-        this.onRepair('Missing Closing Bracket', 'Added missing closing "]" at end of input');
-        return arr;
-      }
-
-      parseStringWithConcat() {
-        let result = this.parseSingleString();
-
-        // Support JS/Python string concatenation: "hello " + "world"
-        while (true) {
-          const savedPos = this.pos;
-          this.skipWhitespaceAndComments();
-          if (this.pos < this.len && this.src[this.pos] === '+') {
-            this.pos++;
-            this.skipWhitespaceAndComments();
-            if (this.pos < this.len && (this.src[this.pos] === '"' || this.src[this.pos] === "'" || this.src[this.pos] === '`')) {
-              result += this.parseSingleString();
-              this.onRepair('Concatenated Strings', 'Merged "+" concatenated string literals into a single JSON string');
-              continue;
-            }
-          }
-          this.pos = savedPos;
-          break;
-        }
-
-        return result;
-      }
-
-      parseSingleString() {
-        const quoteChar = this.src[this.pos];
-        if (quoteChar === "'") {
-          this.onRepair('Single Quotes', 'Converted single-quoted strings to strict double-quoted JSON strings');
-        } else if (quoteChar === '`') {
-          this.onRepair('Template Literals', 'Converted backtick template string to standard JSON string');
-        }
-
-        this.pos++; // consume opening quote
+      lexicalRepair(input) {
         let out = '';
+        let i = 0;
+        const len = input.length;
 
-        while (this.pos < this.len) {
-          const ch = this.src[this.pos];
+        const isIdentStart = ch => /[a-zA-Z_$]/.test(ch);
+        const isIdentChar = ch => /[a-zA-Z0-9_$-]/.test(ch);
 
-          if (ch === quoteChar) {
-            this.pos++;
-            return out;
+        while (i < len) {
+          const ch = input[i];
+          const next = i + 1 < len ? input[i + 1] : '';
+
+          // Skip whitespace
+          if (/\s/.test(ch)) {
+            out += ch;
+            i++;
+            continue;
           }
 
-          if (ch === '\\') {
-            this.pos++;
-            if (this.pos >= this.len) {
-              this.onRepair('Truncated String', 'Closed unterminated string literal at end of input');
-              return out;
+          // Strip // single-line comments
+          if (ch === '/' && next === '/') {
+            while (i < len && input[i] !== '\n') i++;
+            this.log('Stripped Comments', 'Removed // line comment');
+            continue;
+          }
+
+          // Strip # Python/shell comments
+          if (ch === '#') {
+            while (i < len && input[i] !== '\n') i++;
+            this.log('Stripped Comments', 'Removed # hash comment');
+            continue;
+          }
+
+          // Strip /* multi-line comments */
+          if (ch === '/' && next === '*') {
+            i += 2;
+            while (i < len && !(input[i] === '*' && input[i + 1] === '/')) i++;
+            i += 2;
+            this.log('Stripped Comments', 'Removed block comment');
+            continue;
+          }
+
+          // String literal (double or single quoted)
+          if (ch === '"' || ch === "'") {
+            const quoteType = ch;
+            if (quoteType === "'") {
+              this.log('Converted Single Quotes', 'Normalized single-quoted string to double quotes');
             }
-            const esc = this.src[this.pos];
-            this.pos++;
-            switch (esc) {
-              case '"': out += '"'; break;
-              case '\\': out += '\\'; break;
-              case '/': out += '/'; break;
-              case 'b': out += '\b'; break;
-              case 'f': out += '\f'; break;
-              case 'n': out += '\n'; break;
-              case 'r': out += '\r'; break;
-              case 't': out += '\t'; break;
-              case "'": out += "'"; break;
-              case 'u': {
-                const hex = this.src.slice(this.pos, this.pos + 4);
-                if (/^[0-9a-fA-F]{4}$/.test(hex)) {
-                  out += String.fromCharCode(parseInt(hex, 16));
-                  this.pos += 4;
+            out += '"';
+            i++;
+            while (i < len) {
+              const sc = input[i];
+              if (sc === '\\') {
+                const escNext = i + 1 < len ? input[i + 1] : '';
+                if (escNext === "'") {
+                  out += "'";
+                  i += 2;
+                } else if (escNext) {
+                  out += '\\' + escNext;
+                  i += 2;
                 } else {
-                  out += '\\u';
-                  this.onRepair('Invalid Escape', 'Escaped malformed \\u sequence');
+                  out += '\\\\';
+                  i++;
                 }
+                continue;
+              }
+              if (sc === quoteType) {
+                i++;
                 break;
               }
-              default:
-                // Invalid escape like \a or \_ -> keep literal character safely
-                out += esc;
-                this.onRepair('Invalid Escape', `Normalized invalid escape sequence "\\${esc}"`);
+              if (sc === '"') {
+                out += '\\"';
+                i++;
+                continue;
+              }
+              if (sc === '\n') {
+                out += '\\n';
+                i++;
+                continue;
+              }
+              if (sc === '\r') {
+                i++;
+                continue;
+              }
+              if (sc === '\t') {
+                out += '\\t';
+                i++;
+                continue;
+              }
+              out += sc;
+              i++;
+            }
+            out += '"';
+
+            // Handle string concatenation ("a" + "b")
+            let lookahead = i;
+            while (lookahead < len && /\s/.test(input[lookahead])) lookahead++;
+            if (input[lookahead] === '+') {
+              lookahead++;
+              while (lookahead < len && /\s/.test(input[lookahead])) lookahead++;
+              if (input[lookahead] === '"' || input[lookahead] === "'") {
+                out = out.slice(0, -1);
+                i = lookahead;
+                this.log('Merged Concatenated Strings', 'Joined + string concatenation');
+                // Continue directly into next string content
+                const nextQuote = input[i++];
+                while (i < len) {
+                  const sc = input[i];
+                  if (sc === '\\' && i + 1 < len) {
+                    out += '\\' + input[i + 1];
+                    i += 2;
+                    continue;
+                  }
+                  if (sc === nextQuote) {
+                    i++;
+                    break;
+                  }
+                  if (sc === '"') {
+                    out += '\\"';
+                    i++;
+                    continue;
+                  }
+                  out += sc;
+                  i++;
+                }
+                out += '"';
+              }
             }
             continue;
           }
 
-          // Unescaped control characters inside strings
-          if (ch === '\n' || ch === '\r') {
-            out += ch;
-            this.pos++;
-            this.onRepair('Unescaped Newlines', 'Escaped raw line breaks inside string literal');
+          // Hexadecimal numbers (e.g. 0xFF)
+          if (ch === '0' && (next === 'x' || next === 'X')) {
+            let numStr = '0x';
+            i += 2;
+            while (i < len && /[0-9a-fA-F]/.test(input[i])) {
+              numStr += input[i++];
+            }
+            out += String(parseInt(numStr, 16));
+            this.log('Converted Hex Literal', `Converted ${numStr} to decimal`);
             continue;
           }
 
-          if (ch === '\t') {
-            out += '\t';
-            this.pos++;
-            this.onRepair('Unescaped Control Chars', 'Escaped raw tab character inside string literal');
+          // Numbers (including leading + or trailing decimal)
+          if (/[0-9]/.test(ch) || ((ch === '-' || ch === '+') && /[0-9.]/.test(next))) {
+            let numStr = '';
+            if (ch === '+') {
+              i++;
+              this.log('Normalized Number', 'Removed leading + sign from number');
+            } else {
+              numStr += ch;
+              i++;
+            }
+            while (i < len && /[0-9.eE+-]/.test(input[i])) {
+              numStr += input[i++];
+            }
+            if (numStr.startsWith('.')) numStr = '0' + numStr;
+            if (numStr.endsWith('.')) numStr = numStr + '0';
+            out += numStr;
             continue;
           }
 
+          // Identifiers: Keywords (True/False/None/undefined/NaN/Infinity) or Unquoted Keys/Values
+          if (isIdentStart(ch)) {
+            let ident = '';
+            while (i < len && isIdentChar(input[i])) {
+              ident += input[i++];
+            }
+
+            let afterIdent = i;
+            while (afterIdent < len && /\s/.test(input[afterIdent])) afterIdent++;
+
+            // Check if followed by ':' -> Unquoted Object Key
+            if (input[afterIdent] === ':') {
+              out += `"${ident}"`;
+              this.log('Quoted Unquoted Key', `Wrapped key "${ident}" in double quotes`);
+              continue;
+            }
+
+            // Map Python / JS constants
+            const lower = ident.toLowerCase();
+            if (ident === 'True' || ident === 'TRUE') {
+              out += 'true';
+              this.log('Normalized Boolean', `Converted ${ident} to true`);
+            } else if (ident === 'False' || ident === 'FALSE') {
+              out += 'false';
+              this.log('Normalized Boolean', `Converted ${ident} to false`);
+            } else if (ident === 'None' || ident === 'NONE' || ident === 'undefined' || ident === 'nil' || ident === 'NULL') {
+              out += 'null';
+              this.log('Normalized Null Literal', `Converted ${ident} to null`);
+            } else if (ident === 'NaN' || ident === 'Infinity' || ident === '-Infinity') {
+              out += 'null';
+              this.log('Sanitized Non-JSON Number', `Replaced ${ident} with null`);
+            } else if (lower === 'true' || lower === 'false' || lower === 'null') {
+              out += lower;
+            } else {
+              // Unquoted string value
+              out += `"${ident}"`;
+              this.log('Quoted Bare Value', `Wrapped unquoted value "${ident}" as string`);
+            }
+            continue;
+          }
+
+          // Structural punctuation
           out += ch;
-          this.pos++;
+          i++;
         }
 
-        // Reached EOF without closing quote
-        this.onRepair('Unterminated String', 'Added missing closing quote for truncated string');
+        // Insert missing commas between adjacent values/properties on new lines or boundaries
+        const withCommas = out
+          .replace(/("|true|false|null|\d|\}|\])\s*\n(\s*)("|\{|\[)/g, '$1,\n$2$3')
+          .replace(/(\}|\])\s+(\{|\[)/g, '$1, $2');
+
+        if (withCommas !== out) {
+          this.log('Inserted Missing Commas', 'Added missing commas between adjacent elements');
+          out = withCommas;
+        }
+
         return out;
       }
 
-      parseNumberOrLiteral() {
-        const start = this.pos;
-        if (this.src[this.pos] === '+') {
-          this.pos++;
-          this.onRepair('Leading Plus Sign', 'Stripped invalid leading "+" from number');
-        }
+      /**
+       * Closes any truncated strings or unclosed { } and [ ] delimiters
+       */
+      balanceDelimiters(s) {
+        const stack = [];
+        let inString = false;
+        let escaped = false;
 
-        // Handle hex numbers like 0xFF
-        if (this.src[this.pos] === '0' && (this.src[this.pos + 1] === 'x' || this.src[this.pos + 1] === 'X')) {
-          this.pos += 2;
-          while (this.pos < this.len && /[0-9a-fA-F]/.test(this.src[this.pos])) {
-            this.pos++;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (inString) {
+            if (escaped) {
+              escaped = false;
+            } else if (ch === '\\') {
+              escaped = true;
+            } else if (ch === '"') {
+              inString = false;
+            }
+            continue;
           }
-          const hexStr = this.src.slice(start, this.pos);
-          const numVal = parseInt(hexStr, 16);
-          this.onRepair('Hexadecimal Number', `Converted hex literal ${hexStr} to decimal ${numVal}`);
-          return numVal;
+          if (ch === '"') {
+            inString = true;
+          } else if (ch === '{') {
+            stack.push('}');
+          } else if (ch === '[') {
+            stack.push(']');
+          } else if (ch === '}' || ch === ']') {
+            if (stack.length > 0 && stack[stack.length - 1] === ch) {
+              stack.pop();
+            }
+          }
         }
 
-        while (this.pos < this.len && /[0-9eE.+-]/.test(this.src[this.pos])) {
-          this.pos++;
+        let repaired = s;
+        if (inString) {
+          if (escaped) repaired = repaired.slice(0, -1);
+          repaired += '"';
+          this.log('Closed Truncated String', 'Appended missing closing quote at EOF');
         }
 
-        let numToken = this.src.slice(start, this.pos);
+        // Clean dangling colon or comma before auto-closing
+        repaired = repaired.replace(/:\s*$/, ': null').replace(/,\s*$/, '');
 
-        // Fix trailing decimal point like "42." -> "42.0"
-        if (numToken.endsWith('.')) {
-          numToken += '0';
-          this.onRepair('Malformed Number', 'Appended trailing "0" to incomplete decimal number');
-        }
-        // Fix leading decimal point like ".5" -> "0.5"
-        if (numToken.startsWith('.')) {
-          numToken = '0' + numToken;
-          this.onRepair('Malformed Number', 'Prepended "0" to leading-decimal number');
-        }
-        if (numToken.startsWith('-.')) {
-          numToken = '-0' + numToken.slice(1);
-          this.onRepair('Malformed Number', 'Normalized "-.x" to "-0.x"');
+        if (stack.length > 0) {
+          const closing = stack.reverse().join('');
+          repaired += closing;
+          this.log('Closed Truncated Brackets', `Appended missing closing delimiter(s): ${closing}`);
         }
 
-        const parsed = Number(numToken);
-        if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-          return parsed;
-        }
-
-        // Fallback if token wasn't actually a valid number (e.g. "-Infinity" or a bare identifier)
-        this.pos = start;
-        return this.parseWordOrUnquotedValue();
+        return repaired;
       }
 
-      parseWordOrUnquotedValue() {
-        const start = this.pos;
-        while (this.pos < this.len) {
-          const ch = this.src[this.pos];
-          if (ch === ',' || ch === '}' || ch === ']' || ch === ':' || ch === '\n' || ch === '\r') {
-            break;
-          }
-          this.pos++;
+      /**
+       * Recursively unwraps stringified JSON inside values and decodes JWT tokens
+       */
+      deepUnwrapStrings(node, depth = 0) {
+        if (depth > 8 || node === null || node === undefined) return node;
+
+        if (Array.isArray(node)) {
+          return node.map(item => this.deepUnwrapStrings(item, depth + 1));
         }
 
-        const rawToken = this.src.slice(start, this.pos).trim();
+        if (typeof node === 'object') {
+          const out = {};
+          for (const [k, v] of Object.entries(node)) {
+            out[k] = this.deepUnwrapStrings(v, depth + 1);
+          }
+          return out;
+        }
 
-        // Check known JSON, Python & JS keywords
-        switch (rawToken) {
-          case 'true':
-            return true;
-          case 'false':
-            return false;
-          case 'null':
-            return null;
-          case 'True':
-          case 'TRUE':
-            this.onRepair('Python/Case Literals', `Converted "${rawToken}" to lowercase "true"`);
-            return true;
-          case 'False':
-          case 'FALSE':
-            this.onRepair('Python/Case Literals', `Converted "${rawToken}" to lowercase "false"`);
-            return false;
-          case 'None':
-          case 'NULL':
-          case 'nil':
-            this.onRepair('Python/Null Literals', `Converted "${rawToken}" to JSON "null"`);
-            return null;
-          case 'undefined':
-            this.onRepair('JS Literals', 'Converted JavaScript "undefined" to "null"');
-            return null;
-          case 'NaN':
-          case 'Infinity':
-          case '-Infinity':
-          case '+Infinity':
-            this.onRepair('Non-Finite Numbers', `Converted "${rawToken}" to JSON "null"`);
-            return null;
-          default:
-            // Unquoted string value e.g. { status: active } -> { "status": "active" }
-            if (rawToken.length > 0) {
-              this.onRepair('Unquoted Values', 'Wrapped unquoted string value in double quotes');
-              return rawToken;
+        if (typeof node === 'string') {
+          const trimmed = node.trim();
+
+          // Check for JWT token (three Base64URL segments starting with eyJ)
+          if (/^eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(trimmed)) {
+            const decodedJwt = this.decodeJwt(trimmed);
+            if (decodedJwt) {
+              this.log('Decoded JWT Token', 'Expanded Base64URL JWT header & payload');
+              return decodedJwt;
             }
-            // Prevent infinite loop on unexpected character
-            this.pos++;
-            return null;
+          }
+
+          // Check for stringified JSON object or array
+          if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+            try {
+              const parsed = JSON.parse(trimmed);
+              if (typeof parsed === 'object' && parsed !== null) {
+                this.log('Unwrapped Nested JSON', 'Parsed stringified JSON value into object');
+                return this.deepUnwrapStrings(parsed, depth + 1);
+              }
+            } catch (_) {
+              // Ignore if not valid nested JSON
+            }
+          }
+        }
+
+        return node;
+      }
+
+      decodeJwt(token) {
+        try {
+          const parts = token.split('.');
+          const decodeB64Url = str => {
+            const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+            const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+            return JSON.parse(decodeURIComponent(escape(atob(padded))));
+          };
+          return {
+            _jwt_decoded: true,
+            header: decodeB64Url(parts[0]),
+            payload: decodeB64Url(parts[1]),
+            signature: parts[2] || ''
+          };
+        } catch (_) {
+          return null;
         }
       }
     }
 
     /**
-     * ============================================================================
-     * SAMPLE BROKEN PAYLOADS LIBRARY
-     * ============================================================================
+     * REAL-WORLD BROKEN SAMPLE PAYLOADS
      */
     const BROKEN_SAMPLES = {
-      llm: `Sure! Here is the extracted user profile in JSON format:
-
-\`\`\`json
-{
-  // Generated by LLM with trailing commas & single quotes
-  id: 90421,
-  'full_name': "Elena Rostova",
-  role: 'Staff Systems Architect',
-  active: True,
-  bio: "Builds distributed engines
-across multi-region clusters.",
-  skills: [
-    "Rust",
-    "WebAssembly",
-    'Distributed Consensus',
-  ],
-}
-\`\`\`
-
-Let me know if you need any additional fields!`,
-
-      python: `{
-  'service': 'billing-worker',
-  'environment': 'production',
-  'debug_mode': False,
-  'retry_enabled': True,
-  'last_error': None,
-  'max_connections': 0x40,
-  'thresholds': [0.75, .90, 1., ],
-  'metadata': {
-    'region': 'ap-south-1',
-    'owner': 'platform-team'
-  }
-}`,
-
-      truncated: `{
-  "stream_id": "evt_8841290",
-  "status": "partial_chunk",
-  "items": [
-    {
-      "sku": "NVME-2TB",
-      "qty": 2,
-      "price": 189.99
-    },
-    {
-      "sku": "DDR5-64GB",
-      "qty": 1,
-      "description": "High-bandwidth ECC memory module cut off mid-stream`,
-
-      js_messy: `/**
- * Legacy analytics configuration wrapped in JSONP
- */
-handleConfigResponse({
-  appId: 'analytics_v4',
-  sampleRate: 1.0,
-  timeoutMs: +5000,
-  fallbackValue: NaN,
-  maxLatency: Infinity,
-  unusedHook: undefined,
-  endpoints: [
-    // Primary ingestion
-    "https://ingest.example.com/v1"
-    "https://backup.example.com/v1",
-  ],
-});`,
-
-      missing_commas: `{
-  "title": "Release Notes " + "v2.4.0"
-  "published": true
-  "author": "DevOps Bot"
-  "metrics": {
-    "buildTimeSec" 42.8
-    "warnings": 0
-    "status": healthy
-  }
-  "tags": [
-    "release"
-    "stable"
-    "production"
-  ]
-}`
+      llm: `Sure! Here is the user profile JSON you requested:\n\x60\x60\x60json\n{\n  // Generated by AI assistant\n  id: 90421,\n  'full_name': 'Elena Rostova',\n  role: 'Staff Systems Engineer',\n  active: True,\n  permissions: [\n    "read:metrics",\n    "write:deploys",\n  ],\n}\n\x60\x60\x60\nLet me know if you need any changes!`,
+      python: `{'service': 'billing-worker', 'retries': 3, 'enabled': True, 'dry_run': False, 'last_error': None, 'flags': 0x1F, 'endpoints': ('https://api.internal/v1', 'https://api.internal/v2')}`,
+      nested_jwt: `[INFO]\t2026-12-04T14:12:03.833Z\td3d22a23-b2fb-5766-af06-49af7e896531\trequest args {'method': 'POST', 'url': 'https://api.example.com/v2/orders', 'body': '{"orderId": 84920, "currency": "USD", "items": [{"sku": "PRO-1", "qty": 2}]}'} : headers {'Content-Type': 'application/json', 'Authorization': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhZG1pbmlzdHJhdGlvbiIsInN1YiI6IjAxOTkzZDY4MzYzZDcxNWVhODIxYmYxOTBiZmYzNWJhIiwic2NvcGVzIjpbIndyaXRlIiwiYWRtaW4iXX0.Q_e4odW5_ddgk8x5N4CNciS2ER4YZseqoA4IDG3AwkE'}`,
+      ndjson_logs: `[INFO] 2026-12-05T08:00:01.102Z 11111111-2222-3333-4444-555555555555 request {'method': 'GET', 'path': '/health', 'status': 200}\n[WARN] 2026-12-05T08:00:04.519Z 66666666-7777-8888-9999-000000000000 rate_limit {'ip': '10.0.4.21', 'remaining': 2, 'throttled': True}\n[ERROR] 2026-12-05T08:00:09.884Z aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee db_timeout {'query': 'SELECT * FROM orders', 'timeout_ms': 5000, 'retryable': False}`,
+      truncated: `{\n  "stream_id": "evt_9928174",\n  "status": "partial",\n  "records": [\n    { "id": 1, "name": "Alpha Node", "healthy": true },\n    { "id": 2, "name": "Beta Node", "healthy": false,\n    { "id": 3, "name": "Gamma No`,
+      js_messy: `window.__INITIAL_STATE__ = ({\n  /* App config */\n  env: "production",\n  version: "4.2.0-" + "rc1",\n  retryMultiplier: .5,\n  fallbackValue: NaN,\n  unused: undefined,\n  features: [\n    "dark_mode"\n    "auto_repair"\n  ]\n});`
     };
 
     /**
-     * ============================================================================
-     * UI STATE & CONTROLLERS
-     * ============================================================================
+     * UI CONTROLLER & STATE MANAGEMENT
      */
-    const state = {
-      rawInput: '',
-      parsedData: null,
-      formattedText: '',
-      activeView: 'code', // 'code' | 'tree' | 'diff'
-      indent: 2,
-      sortKeys: false,
-      autoRepair: true,
-      lastResult: null
-    };
+    (function initApp() {
+      const engine = new JsonDoctorEngine();
+      const HISTORY_STORAGE_KEY = 'json_doctor_history_v1';
 
-    const engine = new JsonDoctorEngine();
+      // State
+      let currentParsedValue = null;
+      let currentFormattedText = '';
+      let currentView = 'code';
+      let sortKeysEnabled = false;
+      let deepParseEnabled = false;
+      let debounceTimer = null;
+      let historySaveTimer = null;
 
-    // DOM Elements
-    const rawInputEl = document.getElementById('rawInput');
-    const inputGutterEl = document.getElementById('inputGutter');
-    const inputStatsEl = document.getElementById('inputStats');
-    const outputStatsEl = document.getElementById('outputStats');
-    const formattedOutputEl = document.getElementById('formattedOutput');
-    const outputGutterEl = document.getElementById('outputGutter');
-    const statusBadgeEl = document.getElementById('statusBadge');
-    const statusDetailEl = document.getElementById('statusDetail');
-    const repairLogContainerEl = document.getElementById('repairLogContainer');
-    const repairReportDrawerEl = document.getElementById('repairReportDrawer');
-    const repairReportListEl = document.getElementById('repairReportList');
-    const errorStateBoxEl = document.getElementById('errorStateBox');
-    const errorMessageTextEl = document.getElementById('errorMessageText');
+      // DOM Elements
+      const rawInput = document.getElementById('rawInput');
+      const inputGutter = document.getElementById('inputGutter');
+      const inputStats = document.getElementById('inputStats');
+      const outputGutter = document.getElementById('outputGutter');
+      const formattedOutput = document.getElementById('formattedOutput');
+      const outputStats = document.getElementById('outputStats');
+      const statusBadge = document.getElementById('statusBadge');
+      const statusDetail = document.getElementById('statusDetail');
+      const repairLogContainer = document.getElementById('repairLogContainer');
+      const repairReportDrawer = document.getElementById('repairReportDrawer');
+      const repairReportList = document.getElementById('repairReportList');
+      const codeViewContainer = document.getElementById('codeViewContainer');
+      const treeViewContainer = document.getElementById('treeViewContainer');
+      const treeRoot = document.getElementById('treeRoot');
+      const diffViewContainer = document.getElementById('diffViewContainer');
+      const diffOutput = document.getElementById('diffOutput');
+      const errorStateBox = document.getElementById('errorStateBox');
+      const errorMessageText = document.getElementById('errorMessageText');
 
-    // View Containers
-    const codeViewContainer = document.getElementById('codeViewContainer');
-    const treeViewContainer = document.getElementById('treeViewContainer');
-    const diffViewContainer = document.getElementById('diffViewContainer');
-    const treeRootEl = document.getElementById('treeRoot');
-    const diffOutputEl = document.getElementById('diffOutput');
-
-    // Recursive alphabetical key sorter
-    function sortObjectKeys(val) {
-      if (Array.isArray(val)) {
-        return val.map(sortObjectKeys);
+      // Utility: Toast Banner
+      let toastTimeout = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2200);
       }
-      if (val !== null && typeof val === 'object') {
-        return Object.keys(val)
-          .sort((a, b) => a.localeCompare(b))
-          .reduce((acc, k) => {
-            acc[k] = sortObjectKeys(val[k]);
-            return acc;
-          }, {});
-      }
-      return val;
-    }
 
-    // Format parsed object using selected indentation & sort preference
-    function formatParsedValue(data) {
-      const target = state.sortKeys ? sortObjectKeys(data) : data;
-      if (state.indent === 'tab') {
-        return JSON.stringify(target, null, '\t');
-      }
-      const spaces = Number(state.indent);
-      return spaces === 0 ? JSON.stringify(target) : JSON.stringify(target, null, spaces);
-    }
-
-    // Escape HTML entities safely
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    // Fast, accurate JSON syntax highlighter
-    function highlightJson(jsonStr) {
-      const escaped = escapeHtml(jsonStr);
-      return escaped.replace(
-        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
-        (match) => {
-          let cls = 'tok-num';
-          if (/^"/.test(match)) {
-            if (/:$/.test(match)) {
-              cls = 'tok-key';
-            } else {
-              cls = 'tok-str';
-            }
-          } else if (/true|false/.test(match)) {
-            cls = 'tok-bool';
-          } else if (/null/.test(match)) {
-            cls = 'tok-null';
-          }
-          return `<span class="${cls}">${match}</span>`;
+      // Utility: Clipboard Copy (iFrame-safe)
+      function copyText(text, label = 'Copied to clipboard') {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label);
+        } catch (_) {
+          showToast('Unable to copy automatically');
         }
-      );
-    }
-
-    // Update line numbers for gutters
-    function updateLineNumbers(text, gutterEl) {
-      const lineCount = text ? text.split('\n').length : 1;
-      // Avoid massive DOM strings for huge files while remaining crisp
-      const capped = Math.min(lineCount, 15000);
-      let nums = '';
-      for (let i = 1; i <= capped; i++) {
-        nums += i + '\n';
-      }
-      gutterEl.textContent = nums.trimEnd();
-    }
-
-    // Update Input Stats (Cursor Ln/Col + Total Lines) & Gutter
-    function syncInputMetrics() {
-      const val = rawInputEl.value;
-      const lines = val ? val.split('\n').length : 0;
-      const cursorPos = rawInputEl.selectionStart || 0;
-      const textUpToCursor = val.slice(0, cursorPos);
-      const currentLine = textUpToCursor.split('\n').length;
-      const lastNewline = textUpToCursor.lastIndexOf('\n');
-      const currentCol = cursorPos - lastNewline;
-
-      inputStatsEl.textContent = `Ln ${currentLine}, Col ${currentCol} · ${lines.toLocaleString()} ${lines === 1 ? 'line' : 'lines'}`;
-      updateLineNumbers(val, inputGutterEl);
-    }
-
-    // Main Processing Pipeline
-    function processJson() {
-      const input = rawInputEl.value;
-      state.rawInput = input;
-      syncInputMetrics();
-
-      const result = engine.repair(input);
-      state.lastResult = result;
-
-      // Empty Input State
-      if (result.empty) {
-        state.parsedData = null;
-        state.formattedText = '';
-        formattedOutputEl.innerHTML = '';
-        outputGutterEl.textContent = '1';
-        outputStatsEl.textContent = '0 lines';
-        treeRootEl.innerHTML = '<div class="text-slate-400 italic p-4">Enter JSON on the left to inspect the interactive tree.</div>';
-        diffOutputEl.innerHTML = '<div class="text-slate-400 italic p-4">No content to compare.</div>';
-        errorStateBoxEl.classList.add('hidden');
-        switchView(state.activeView, false);
-
-        statusBadgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200/80 dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-obsidian-700';
-        statusBadgeEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Awaiting Input</span>`;
-        statusDetailEl.textContent = 'Paste malformed JSON, Python dicts, or load a broken sample above.';
-        repairLogContainerEl.innerHTML = '';
-        repairReportDrawerEl.classList.add('hidden');
-        return;
+        document.body.removeChild(ta);
       }
 
-      // Unrecoverable Error State
-      if (!result.ok) {
-        state.parsedData = null;
-        state.formattedText = '';
-        codeViewContainer.classList.add('hidden');
-        treeViewContainer.classList.add('hidden');
-        diffViewContainer.classList.add('hidden');
-        errorStateBoxEl.classList.remove('hidden');
-        errorMessageTextEl.textContent = result.error;
-
-        statusBadgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
-        statusBadgeEl.innerHTML = `<i data-lucide="x-circle" class="w-3.5 h-3.5"></i><span>Unrecoverable Error</span>`;
-        statusDetailEl.textContent = 'Could not reconstruct valid JSON structure.';
-        repairLogContainerEl.innerHTML = '';
-        lucide.createIcons();
-        return;
+      // Recursive Object Key Sorter
+      function sortObjectKeys(node) {
+        if (Array.isArray(node)) return node.map(sortObjectKeys);
+        if (node !== null && typeof node === 'object') {
+          return Object.keys(node)
+            .sort((a, b) => a.localeCompare(b))
+            .reduce((acc, k) => {
+              acc[k] = sortObjectKeys(node[k]);
+              return acc;
+            }, {});
+        }
+        return node;
       }
 
-      // Success (Either Valid or Repaired!)
-      errorStateBoxEl.classList.add('hidden');
-      state.parsedData = result.parsed;
-      state.formattedText = formatParsedValue(result.parsed);
+      // Syntax Highlighter
+      function highlightJson(jsonStr) {
+        const escaped = jsonStr
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return escaped.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+          match => {
+            let cls = 'syn-number';
+            if (/^"/.test(match)) {
+              cls = /:$/.test(match) ? 'syn-key' : 'syn-string';
+            } else if (/true|false/.test(match)) {
+              cls = 'syn-boolean';
+            } else if (/null/.test(match)) {
+              cls = 'syn-null';
+            }
+            return `<span class="${cls}">${match}</span>`;
+          }
+        );
+      }
 
-      // Update Formatted Code View
-      formattedOutputEl.innerHTML = highlightJson(state.formattedText);
-      updateLineNumbers(state.formattedText, outputGutterEl);
-      const outLines = state.formattedText ? state.formattedText.split('\n').length : 0;
-      outputStatsEl.textContent = `${outLines.toLocaleString()} ${outLines === 1 ? 'line' : 'lines'}`;
+      // Update Input Gutter & Cursor Position
+      function updateInputMetrics() {
+        const val = rawInput.value;
+        const lines = val.split('\n');
+        const lineCount = lines.length;
+        const numbers = Array.from({ length: lineCount }, (_, idx) => idx + 1).join('\n');
+        if (inputGutter.textContent !== numbers) {
+          inputGutter.textContent = numbers;
+        }
+        const pos = rawInput.selectionStart || 0;
+        const upToCursor = val.slice(0, pos).split('\n');
+        const ln = upToCursor.length;
+        const col = upToCursor[upToCursor.length - 1].length + 1;
+        inputStats.textContent = `Ln ${ln}, Col ${col} · ${lineCount} line${lineCount === 1 ? '' : 's'}`;
+      }
 
-      // Update Status Badge & Repair Audit Pills
-      if (!result.wasRepaired) {
-        statusBadgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
-        statusBadgeEl.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Valid JSON</span>`;
-        statusDetailEl.textContent = 'Strict RFC 8259 compliant JSON — 0 repairs needed.';
-        repairLogContainerEl.innerHTML = '';
-        repairReportDrawerEl.classList.add('hidden');
-      } else {
-        const totalFixes = result.repairs.reduce((sum, r) => sum + r.count, 0);
-        statusBadgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
-        statusBadgeEl.innerHTML = `<i data-lucide="wrench" class="w-3.5 h-3.5"></i><span>Repaired (${totalFixes} ${totalFixes === 1 ? 'issue' : 'issues'} fixed)</span>`;
-        statusDetailEl.textContent = 'Auto-repaired into valid RFC 8259 JSON.';
+      // Render Interactive Collapsible Tree
+      function renderTreeView(data, filterQuery = '') {
+        treeRoot.innerHTML = '';
+        const q = filterQuery.trim().toLowerCase();
 
-        // Render compact pills + Details toggle button
-        repairLogContainerEl.innerHTML = '';
-        result.repairs.slice(0, 3).forEach(r => {
-          const pill = document.createElement('span');
-          pill.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25';
-          pill.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-500"></i>${escapeHtml(r.category)}${r.count > 1 ? ` (${r.count})` : ''}`;
-          repairLogContainerEl.appendChild(pill);
+        function buildNode(key, value, path, isLast) {
+          const isObj = value !== null && typeof value === 'object';
+          const isArr = Array.isArray(value);
+          const wrapper = document.createElement('div');
+          wrapper.className = 'pl-4 border-l border-slate-200 dark:border-obsidian-800/80 my-0.5';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-1.5 py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-obsidian-800/70 group cursor-pointer';
+
+          if (isObj) {
+            const entries = isArr ? value.map((v, idx) => [idx, v]) : Object.entries(value);
+            const toggle = document.createElement('span');
+            toggle.className = 'text-slate-400 w-3.5 inline-block select-none font-bold';
+            toggle.textContent = entries.length > 0 ? '▾' : '·';
+            row.appendChild(toggle);
+
+            if (key !== null) {
+              const keySpan = document.createElement('span');
+              keySpan.className = 'syn-key font-medium';
+              keySpan.textContent = isArr ? `[${key}]` : `"${key}"`;
+              row.appendChild(keySpan);
+              const colon = document.createElement('span');
+              colon.className = 'text-slate-400';
+              colon.textContent = ':';
+              row.appendChild(colon);
+            }
+
+            const bracketOpen = document.createElement('span');
+            bracketOpen.className = 'text-slate-500';
+            bracketOpen.textContent = isArr ? `[` : `{`;
+            row.appendChild(bracketOpen);
+
+            const badge = document.createElement('span');
+            badge.className = 'text-[10px] px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-obsidian-800 text-slate-500 dark:text-slate-400';
+            badge.textContent = `${entries.length} ${isArr ? 'item' : 'key'}${entries.length === 1 ? '' : 's'}`;
+            row.appendChild(badge);
+
+            const childrenContainer = document.createElement('div');
+            entries.forEach(([childK, childV], idx) => {
+              const childPath = isArr ? `${path}[${childK}]` : (path ? `${path}.${childK}` : String(childK));
+              const childNode = buildNode(childK, childV, childPath, idx === entries.length - 1);
+              if (childNode) childrenContainer.appendChild(childNode);
+            });
+
+            if (q && childrenContainer.children.length === 0 && !(key !== null && String(key).toLowerCase().includes(q))) {
+              return null;
+            }
+
+            row.addEventListener('click', e => {
+              e.stopPropagation();
+              if (entries.length === 0) return;
+              const collapsed = childrenContainer.classList.toggle('hidden');
+              toggle.textContent = collapsed ? '▸' : '▾';
+            });
+
+            wrapper.appendChild(row);
+            wrapper.appendChild(childrenContainer);
+
+            const closeLine = document.createElement('div');
+            closeLine.className = 'pl-5 text-slate-500';
+            closeLine.textContent = (isArr ? ']' : '}') + (isLast ? '' : ',');
+            wrapper.appendChild(closeLine);
+          } else {
+            const valStr = JSON.stringify(value);
+            if (q && !(key !== null && String(key).toLowerCase().includes(q)) && !valStr.toLowerCase().includes(q)) {
+              return null;
+            }
+
+            const spacer = document.createElement('span');
+            spacer.className = 'w-3.5 inline-block';
+            row.appendChild(spacer);
+
+            if (key !== null) {
+              const keySpan = document.createElement('span');
+              keySpan.className = 'syn-key font-medium';
+              keySpan.textContent = typeof key === 'number' ? `[${key}]` : `"${key}"`;
+              row.appendChild(keySpan);
+              const colon = document.createElement('span');
+              colon.className = 'text-slate-400 mr-1';
+              colon.textContent = ':';
+              row.appendChild(colon);
+            }
+
+            const valSpan = document.createElement('span');
+            if (typeof value === 'string') valSpan.className = 'syn-string';
+            else if (typeof value === 'number') valSpan.className = 'syn-number';
+            else if (typeof value === 'boolean') valSpan.className = 'syn-boolean';
+            else valSpan.className = 'syn-null';
+            valSpan.textContent = valStr + (isLast ? '' : ',');
+            row.appendChild(valSpan);
+
+            const copyHint = document.createElement('span');
+            copyHint.className = 'ml-auto opacity-0 group-hover:opacity-100 text-[10px] text-slate-400 px-1.5 rounded bg-slate-200/70 dark:bg-obsidian-700';
+            copyHint.textContent = 'Copy path';
+            row.appendChild(copyHint);
+
+            row.addEventListener('click', () => {
+              copyText(path || '$', `Copied path: ${path || '$'}`);
+            });
+
+            wrapper.appendChild(row);
+          }
+
+          return wrapper;
+        }
+
+        const rootEl = buildNode(null, data, '$', true);
+        if (rootEl) {
+          rootEl.classList.remove('pl-4', 'border-l');
+          treeRoot.appendChild(rootEl);
+        } else {
+          treeRoot.innerHTML = '<div class="text-slate-400 py-6 text-center">No matching keys or values found.</div>';
+        }
+      }
+
+      // Render Side-by-Side / Line-by-Line Diff
+      function renderDiffView(rawStr, formattedStr) {
+        const origLines = rawStr.split(/\r?\n/);
+        const newLines = formattedStr.split(/\r?\n/);
+        const maxLen = Math.max(origLines.length, newLines.length);
+        const frag = document.createDocumentFragment();
+
+        for (let i = 0; i < maxLen; i++) {
+          const left = origLines[i] !== undefined ? origLines[i] : '';
+          const right = newLines[i] !== undefined ? newLines[i] : '';
+          const changed = left.trim() !== right.trim();
+
+          const row = document.createElement('div');
+          row.className = `grid grid-cols-1 md:grid-cols-2 px-3 py-1 gap-2 ${changed ? 'bg-amber-500/5' : ''}`;
+
+          const leftCell = document.createElement('div');
+          leftCell.className = `whitespace-pre overflow-x-auto px-2 py-0.5 rounded ${changed && left ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}`;
+          leftCell.textContent = `${String(i + 1).padStart(3, ' ')} | ${left}`;
+
+          const rightCell = document.createElement('div');
+          rightCell.className = `whitespace-pre overflow-x-auto px-2 py-0.5 rounded ${changed && right ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}`;
+          rightCell.textContent = `${String(i + 1).padStart(3, ' ')} | ${right}`;
+
+          row.appendChild(leftCell);
+          row.appendChild(rightCell);
+          frag.appendChild(row);
+        }
+
+        diffOutput.innerHTML = '';
+        diffOutput.appendChild(frag);
+      }
+
+      // Save Session to Local History
+      function saveToHistory(rawText, issueCount) {
+        if (!rawText || rawText.trim().length < 2) return;
+        try {
+          const existing = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+          if (existing.length > 0 && existing[0].raw === rawText) return;
+          const preview = rawText.trim().replace(/\s+/g, ' ').slice(0, 65);
+          const updated = [
+            { id: Date.now(), preview, raw: rawText, fixes: issueCount, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+            ...existing.filter(item => item.raw !== rawText)
+          ].slice(0, 8);
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
+          renderHistoryMenu();
+        } catch (_) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function renderHistoryMenu() {
+        const list = document.getElementById('historyList');
+        const badge = document.getElementById('historyCountBadge');
+        let items = [];
+        try {
+          items = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+        } catch (_) {}
+        badge.textContent = String(items.length);
+
+        if (items.length === 0) {
+          list.innerHTML = '<div class="px-3 py-4 text-xs text-slate-400 text-center">No saved history yet</div>';
+          return;
+        }
+
+        list.innerHTML = '';
+        items.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-obsidian-800 transition flex flex-col gap-0.5 cursor-pointer';
+          btn.innerHTML = `
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-emerald-600 dark:text-emerald-400">${item.fixes > 0 ? `${item.fixes} fix${item.fixes === 1 ? '' : 'es'} applied` : 'Valid JSON'}</span>
+              <span class="text-slate-400 font-mono">${item.time}</span>
+            </div>
+            <span class="text-xs font-mono text-slate-700 dark:text-slate-300 truncate">${item.preview.replace(/</g, '&lt;')}</span>
+          `;
+          btn.addEventListener('click', () => {
+            rawInput.value = item.raw;
+            document.getElementById('historyMenu').classList.add('hidden');
+            processInput(false);
+            showToast('Restored snippet from history');
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      // Main Processing Pipeline
+      function processInput(recordHistory = true) {
+        updateInputMetrics();
+        const raw = rawInput.value;
+
+        if (!raw.trim()) {
+          currentParsedValue = null;
+          currentFormattedText = '';
+          formattedOutput.innerHTML = '';
+          outputGutter.textContent = '1';
+          outputStats.textContent = '0 lines';
+          treeRoot.innerHTML = '';
+          diffOutput.innerHTML = '';
+          errorStateBox.classList.add('hidden');
+          switchView(currentView);
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/30';
+          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Idle</span>';
+          statusDetail.textContent = 'Ready — paste malformed JSON, Python dicts, or raw logs.';
+          repairLogContainer.innerHTML = '';
+          return;
+        }
+
+        const result = engine.repair(raw, { deepParse: deepParseEnabled });
+
+        if (result.ok) {
+          errorStateBox.classList.add('hidden');
+          const processedVal = sortKeysEnabled ? sortObjectKeys(result.value) : result.value;
+          currentParsedValue = processedVal;
+
+          const indentVal = document.getElementById('indentSelect').value;
+          const space = indentVal === 'tab' ? '\t' : indentVal === '0' ? 0 : Number(indentVal);
+          currentFormattedText = JSON.stringify(processedVal, null, space);
+
+          // Update Formatted View
+          const outLines = currentFormattedText.split('\n').length;
+          outputGutter.textContent = Array.from({ length: outLines }, (_, i) => i + 1).join('\n');
+          outputStats.textContent = `${outLines} line${outLines === 1 ? '' : 's'}`;
+          formattedOutput.innerHTML = highlightJson(currentFormattedText);
+
+          // Update Tree & Diff Views
+          renderTreeView(processedVal, document.getElementById('treeSearchInput').value);
+          renderDiffView(raw, currentFormattedText);
+          switchView(currentView);
+
+          // Update Status Banner & Repair Pills
+          const totalFixes = result.repairs.length;
+          if (totalFixes === 0) {
+            statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+            statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Valid JSON</span>';
+            statusDetail.textContent = 'Input conforms strictly to RFC 8259 JSON.';
+            repairLogContainer.innerHTML = '';
+            repairReportDrawer.classList.add('hidden');
+          } else {
+            statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+            statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Repaired (${totalFixes} fix${totalFixes === 1 ? '' : 'es'})</span>`;
+            statusDetail.textContent = 'Automatically recovered valid JSON structure.';
+
+            repairLogContainer.innerHTML = '';
+            result.counts.forEach((count, cat) => {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/20 transition cursor-pointer';
+              pill.textContent = `${cat}${count > 1 ? ` ×${count}` : ''}`;
+              pill.addEventListener('click', () => repairReportDrawer.classList.toggle('hidden'));
+              repairLogContainer.appendChild(pill);
+            });
+
+            repairReportList.innerHTML = result.repairs
+              .map(r => `<li class="flex items-start gap-1.5"><span class="text-emerald-500 font-bold">✓</span><span><strong class="font-semibold">${r.category}:</strong> ${r.detail}</span></li>`)
+              .join('');
+          }
+
+          if (recordHistory) {
+            clearTimeout(historySaveTimer);
+            historySaveTimer = setTimeout(() => saveToHistory(raw, totalFixes), 1200);
+          }
+        } else {
+          currentParsedValue = null;
+          currentFormattedText = '';
+          codeViewContainer.classList.add('hidden');
+          treeViewContainer.classList.add('hidden');
+          diffViewContainer.classList.add('hidden');
+          errorStateBox.classList.remove('hidden');
+          errorMessageText.textContent = result.error || 'Malformed syntax could not be recovered.';
+
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Unrecoverable</span>';
+          statusDetail.textContent = 'No valid JSON object or array could be salvaged.';
+          repairLogContainer.innerHTML = '';
+        }
+      }
+
+      // View Switcher
+      function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.view-tab').forEach(btn => {
+          const isActive = btn.dataset.view === view;
+          btn.className = isActive
+            ? 'view-tab active px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-900 dark:text-white shadow-xs transition cursor-pointer flex items-center gap-1.5'
+            : 'view-tab px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer flex items-center gap-1.5';
         });
 
-        const detailsBtn = document.createElement('button');
-        detailsBtn.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/80 hover:bg-slate-300/80 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-700 dark:text-slate-200 transition cursor-pointer';
-        detailsBtn.innerHTML = `<span>Audit Log (${result.repairs.length})</span><i data-lucide="chevron-down" class="w-3 h-3"></i>`;
-        detailsBtn.onclick = () => repairReportDrawerEl.classList.toggle('hidden');
-        repairLogContainerEl.appendChild(detailsBtn);
+        if (!currentParsedValue && rawInput.value.trim()) return;
 
-        // Populate full audit list
-        repairReportListEl.innerHTML = result.repairs.map(r => `
-          <li class="flex items-start gap-2 bg-white dark:bg-obsidian-900 px-2.5 py-1.5 rounded-lg border border-slate-200/80 dark:border-obsidian-800">
-            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i>
-            <div>
-              <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(r.category)}:</span>
-              <span class="text-slate-600 dark:text-slate-400">${escapeHtml(r.label)}</span>
-            </div>
-          </li>
-        `).join('');
+        codeViewContainer.classList.toggle('hidden', view !== 'code');
+        codeViewContainer.classList.toggle('flex', view === 'code');
+        treeViewContainer.classList.toggle('hidden', view !== 'tree');
+        treeViewContainer.classList.toggle('flex', view === 'tree');
+        diffViewContainer.classList.toggle('hidden', view !== 'diff');
+        diffViewContainer.classList.toggle('flex', view === 'diff');
       }
 
-      // Render secondary views if active
-      if (state.activeView === 'tree') renderTreeView();
-      if (state.activeView === 'diff') renderDiffView();
-      switchView(state.activeView, false);
-
-      lucide.createIcons();
-    }
-
-    /**
-     * ============================================================================
-     * INTERACTIVE TREE VIEW BUILDER
-     * ============================================================================
-     */
-    function renderTreeView(filterQuery = '') {
-      treeRootEl.innerHTML = '';
-      if (state.parsedData === null && state.lastResult?.empty) return;
-
-      const rootTarget = state.sortKeys ? sortObjectKeys(state.parsedData) : state.parsedData;
-      const query = filterQuery.trim().toLowerCase();
-      const treeDom = buildTreeNode(null, rootTarget, true, query);
-      treeRootEl.appendChild(treeDom);
-      lucide.createIcons();
-    }
-
-    function buildTreeNode(key, value, isLast, query) {
-      const container = document.createElement('div');
-      container.className = 'py-0.5';
-
-      const isObject = value !== null && typeof value === 'object';
-      const isArray = Array.isArray(value);
-
-      const keyHtml = key !== null
-        ? `<span class="tok-key font-medium">"${escapeHtml(String(key))}"</span><span class="tok-punc">: </span>`
-        : '';
-
-      if (!isObject) {
-        // Primitive Leaf Node
-        let valHtml = '';
-        if (typeof value === 'string') {
-          valHtml = `<span class="tok-str">"${escapeHtml(value)}"</span>`;
-        } else if (typeof value === 'number') {
-          valHtml = `<span class="tok-num">${value}</span>`;
-        } else if (typeof value === 'boolean') {
-          valHtml = `<span class="tok-bool">${value}</span>`;
-        } else {
-          valHtml = `<span class="tok-null">null</span>`;
+      // Event Listeners: Input & Gutter Sync
+      rawInput.addEventListener('input', () => {
+        updateInputMetrics();
+        if (document.getElementById('autoRepairToggle').checked) {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => processInput(true), 120);
         }
-
-        const matchesSearch = query && (
-          (key !== null && String(key).toLowerCase().includes(query)) ||
-          String(value).toLowerCase().includes(query)
-        );
-
-        container.innerHTML = `
-          <div class="inline-flex items-baseline gap-1 px-1.5 py-0.5 rounded ${matchesSearch ? 'bg-amber-400/25 ring-1 ring-amber-400/60' : 'hover:bg-slate-100 dark:hover:bg-obsidian-800/70'}">
-            ${keyHtml}${valHtml}${isLast ? '' : '<span class="tok-punc">,</span>'}
-          </div>
-        `;
-        return container;
-      }
-
-      // Branch Node (Object or Array)
-      const entries = isArray ? value.map((v, i) => [i, v]) : Object.entries(value);
-      const openBrace = isArray ? '[' : '{';
-      const closeBrace = isArray ? ']' : '}';
-      const countLabel = isArray ? `${entries.length} items` : `${entries.length} keys`;
-
-      const headerRow = document.createElement('div');
-      headerRow.className = 'inline-flex items-center gap-1 px-1 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-obsidian-800/70 cursor-pointer select-none';
-      headerRow.innerHTML = `
-        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150 tree-caret"></i>
-        ${keyHtml}
-        <span class="tok-punc font-semibold">${openBrace}</span>
-        <span class="text-[11px] text-slate-400 dark:text-slate-500 px-1.5 py-0.2 rounded bg-slate-100 dark:bg-obsidian-800 tree-badge">${countLabel}</span>
-        <span class="tok-punc font-semibold hidden tree-collapsed-end">${closeBrace}${isLast ? '' : ','}</span>
-      `;
-
-      const childrenWrapper = document.createElement('div');
-      childrenWrapper.className = 'tree-children';
-
-      entries.forEach(([childKey, childVal], idx) => {
-        const childNode = buildTreeNode(
-          isArray ? null : childKey,
-          childVal,
-          idx === entries.length - 1,
-          query
-        );
-        childrenWrapper.appendChild(childNode);
       });
-
-      const footerRow = document.createElement('div');
-      footerRow.className = 'pl-5 tok-punc font-semibold tree-footer';
-      footerRow.textContent = closeBrace + (isLast ? '' : ',');
-
-      headerRow.addEventListener('click', () => {
-        const collapsed = childrenWrapper.classList.toggle('hidden');
-        footerRow.classList.toggle('hidden', collapsed);
-        headerRow.querySelector('.tree-collapsed-end').classList.toggle('hidden', !collapsed);
-        headerRow.querySelector('.tree-caret').style.transform = collapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+      rawInput.addEventListener('scroll', () => {
+        inputGutter.scrollTop = rawInput.scrollTop;
       });
+      rawInput.addEventListener('click', updateInputMetrics);
+      rawInput.addEventListener('keyup', updateInputMetrics);
 
-      container.appendChild(headerRow);
-      if (entries.length > 0) {
-        container.appendChild(childrenWrapper);
-        container.appendChild(footerRow);
-      } else {
-        headerRow.querySelector('.tree-caret').classList.add('invisible');
-        headerRow.querySelector('.tree-collapsed-end').classList.remove('hidden');
-      }
-
-      return container;
-    }
-
-    /**
-     * ============================================================================
-     * LINE-BY-LINE DIFF VIEWER (LCS ALGORITHM)
-     * ============================================================================
-     */
-    function renderDiffView() {
-      const origLines = state.rawInput.split('\n');
-      const repLines = state.formattedText.split('\n');
-
-      // Guard against huge inputs in diff mode
-      if (origLines.length > 1500 || repLines.length > 1500) {
-        diffOutputEl.innerHTML = `<div class="p-6 text-center text-slate-500">Diff view is disabled for files exceeding 1,500 lines to maintain 60fps performance.</div>`;
-        return;
-      }
-
-      const ops = computeLineDiff(origLines, repLines);
-      if (ops.every(op => op.type === 'equal')) {
-        diffOutputEl.innerHTML = `
-          <div class="p-8 text-center flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400">
-            <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-500"></i>
-            <p class="font-medium text-slate-700 dark:text-slate-200">Zero Differences</p>
-            <p class="text-xs">Input formatting and structure already match the output identically.</p>
-          </div>
-        `;
-        lucide.createIcons();
-        return;
-      }
-
-      diffOutputEl.innerHTML = ops.map((op) => {
-        if (op.type === 'equal') {
-          return `<div class="px-3 py-0.5 flex gap-3 text-slate-600 dark:text-slate-400 whitespace-pre"><span class="w-5 select-none opacity-40"> </span><span>${escapeHtml(op.line)}</span></div>`;
-        }
-        if (op.type === 'remove') {
-          return `<div class="px-3 py-0.5 flex gap-3 bg-rose-500/12 text-rose-700 dark:text-rose-300 whitespace-pre"><span class="w-5 select-none font-bold text-rose-500">-</span><span>${escapeHtml(op.line)}</span></div>`;
-        }
-        return `<div class="px-3 py-0.5 flex gap-3 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 whitespace-pre"><span class="w-5 select-none font-bold text-emerald-500">+</span><span>${escapeHtml(op.line)}</span></div>`;
-      }).join('');
-    }
-
-    function computeLineDiff(a, b) {
-      const m = a.length;
-      const n = b.length;
-      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
-
-      for (let i = m - 1; i >= 0; i--) {
-        for (let j = n - 1; j >= 0; j--) {
-          if (a[i] === b[j]) {
-            dp[i][j] = dp[i + 1][j + 1] + 1;
-          } else {
-            dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
-          }
-        }
-      }
-
-      const result = [];
-      let i = 0, j = 0;
-      while (i < m && j < n) {
-        if (a[i] === b[j]) {
-          result.push({ type: 'equal', line: a[i] });
-          i++; j++;
-        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-          result.push({ type: 'remove', line: a[i] });
-          i++;
-        } else {
-          result.push({ type: 'add', line: b[j] });
-          j++;
-        }
-      }
-      while (i < m) result.push({ type: 'remove', line: a[i++] });
-      while (j < n) result.push({ type: 'add', line: b[j++] });
-      return result;
-    }
-
-    /**
-     * ============================================================================
-     * EVENT LISTENERS & UI INTERACTIONS
-     * ============================================================================
-     */
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastMessage').textContent = message;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2400);
-    }
-
-    function copyTextToClipboard(text, successMsg) {
-      if (!text) return;
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.position = 'fixed';
-      temp.style.opacity = '0';
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (err) {
-        showToast('Failed to copy to clipboard');
-      }
-      document.body.removeChild(temp);
-    }
-
-    function switchView(viewName, reRender = true) {
-      state.activeView = viewName;
+      // View Tabs
       document.querySelectorAll('.view-tab').forEach(btn => {
-        const isActive = btn.dataset.view === viewName;
-        btn.classList.toggle('active', isActive);
-        btn.classList.toggle('bg-white', isActive);
-        btn.classList.toggle('dark:bg-obsidian-800', isActive);
-        btn.classList.toggle('text-slate-900', isActive);
-        btn.classList.toggle('dark:text-white', isActive);
-        btn.classList.toggle('shadow-xs', isActive);
-        btn.classList.toggle('text-slate-600', !isActive);
-        btn.classList.toggle('dark:text-slate-400', !isActive);
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
       });
 
-      if (state.lastResult && !state.lastResult.ok) return;
+      // Tree Controls
+      document.getElementById('treeSearchInput').addEventListener('input', e => {
+        if (currentParsedValue !== null) renderTreeView(currentParsedValue, e.target.value);
+      });
+      document.getElementById('expandAllBtn').addEventListener('click', () => {
+        treeRoot.querySelectorAll('.hidden').forEach(el => el.classList.remove('hidden'));
+      });
+      document.getElementById('collapseAllBtn').addEventListener('click', () => {
+        treeRoot.querySelectorAll('div > div + div').forEach(el => {
+          if (el.parentElement && el.parentElement.parentElement !== treeRoot) {
+            el.classList.add('hidden');
+          }
+        });
+      });
 
-      codeViewContainer.classList.toggle('hidden', viewName !== 'code');
-      treeViewContainer.classList.toggle('hidden', viewName !== 'tree');
-      diffViewContainer.classList.toggle('hidden', viewName !== 'diff');
+      // Toolbar Buttons
+      document.getElementById('repairNowBtn').addEventListener('click', () => processInput(true));
+      document.getElementById('indentSelect').addEventListener('change', () => processInput(false));
 
-      if (reRender && state.parsedData !== null) {
-        if (viewName === 'tree') renderTreeView(document.getElementById('treeSearchInput').value);
-        if (viewName === 'diff') renderDiffView();
-      }
-    }
+      document.getElementById('sortKeysBtn').addEventListener('click', function () {
+        sortKeysEnabled = !sortKeysEnabled;
+        this.classList.toggle('ring-2', sortKeysEnabled);
+        this.classList.toggle('ring-emerald-500', sortKeysEnabled);
+        processInput(false);
+      });
 
-    // View Tabs
-    document.querySelectorAll('.view-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchView(btn.dataset.view, true));
-    });
+      document.getElementById('deepParseBtn').addEventListener('click', function () {
+        deepParseEnabled = !deepParseEnabled;
+        this.classList.toggle('ring-2', deepParseEnabled);
+        this.classList.toggle('ring-emerald-500', deepParseEnabled);
+        this.classList.toggle('text-emerald-600', deepParseEnabled);
+        this.classList.toggle('dark:text-emerald-400', deepParseEnabled);
+        processInput(false);
+        showToast(deepParseEnabled ? 'Deep-Parse Strings & JWTs ON' : 'Deep-Parse Strings OFF');
+      });
 
-    // Synchronized scrolling for input gutter
-    rawInputEl.addEventListener('scroll', () => {
-      inputGutterEl.scrollTop = rawInputEl.scrollTop;
-    });
+      document.getElementById('closeReportBtn').addEventListener('click', () => {
+        repairReportDrawer.classList.add('hidden');
+      });
 
-    // Update cursor line/col position on click or arrow navigation
-    rawInputEl.addEventListener('click', syncInputMetrics);
-    rawInputEl.addEventListener('keyup', syncInputMetrics);
+      // Input Pane Actions
+      document.getElementById('copyInputBtn').addEventListener('click', () => {
+        if (!rawInput.value) return showToast('Nothing to copy');
+        copyText(rawInput.value, 'Raw input copied to clipboard');
+      });
 
-    // Input typing listener with debounce
-    let debounceTimer = null;
-    rawInputEl.addEventListener('input', () => {
-      syncInputMetrics();
-      if (state.autoRepair) {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(processJson, 120);
-      }
-    });
+      document.getElementById('pasteBtn').addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          rawInput.value = text;
+          processInput(true);
+          showToast('Pasted from clipboard');
+        } catch (_) {
+          rawInput.focus();
+          showToast('Press Ctrl+V / Cmd+V to paste');
+        }
+      });
 
-    // Tab key support inside textarea
-    rawInputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        rawInput.value = '';
+        processInput(false);
+      });
+
+      // File Upload & Drag-Drop
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('inputDropZone');
+      const dragOverlay = document.getElementById('dragOverlay');
+
+      document.getElementById('uploadBtn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          rawInput.value = ev.target.result;
+          processInput(true);
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      });
+
+      dropZone.addEventListener('dragover', e => {
         e.preventDefault();
-        const start = rawInputEl.selectionStart;
-        const end = rawInputEl.selectionEnd;
-        rawInputEl.value = rawInputEl.value.substring(0, start) + '  ' + rawInputEl.value.substring(end);
-        rawInputEl.selectionStart = rawInputEl.selectionEnd = start + 2;
-        if (state.autoRepair) processJson();
-      }
-    });
-
-    // Toolbar Controls
-    document.getElementById('indentSelect').addEventListener('change', (e) => {
-      state.indent = e.target.value;
-      processJson();
-    });
-
-    const sortKeysBtn = document.getElementById('sortKeysBtn');
-    sortKeysBtn.addEventListener('click', () => {
-      state.sortKeys = !state.sortKeys;
-      sortKeysBtn.classList.toggle('border-emerald-500', state.sortKeys);
-      sortKeysBtn.classList.toggle('text-emerald-600', state.sortKeys);
-      sortKeysBtn.classList.toggle('dark:text-emerald-400', state.sortKeys);
-      sortKeysBtn.classList.toggle('bg-emerald-500/10', state.sortKeys);
-      processJson();
-    });
-
-    document.getElementById('autoRepairToggle').addEventListener('change', (e) => {
-      state.autoRepair = e.target.checked;
-      if (state.autoRepair) processJson();
-    });
-
-    document.getElementById('repairNowBtn').addEventListener('click', () => {
-      processJson();
-      showToast('Formatted & repaired JSON');
-    });
-
-    document.getElementById('closeReportBtn').addEventListener('click', () => {
-      repairReportDrawerEl.classList.add('hidden');
-    });
-
-    // Sample Dropdown Menu
-    const sampleMenuBtn = document.getElementById('sampleMenuBtn');
-    const sampleMenu = document.getElementById('sampleMenu');
-    sampleMenuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sampleMenu.classList.toggle('hidden');
-    });
-    document.addEventListener('click', () => sampleMenu.classList.add('hidden'));
-
-    document.querySelectorAll('.sample-item').forEach(item => {
-      item.addEventListener('click', () => {
-        const key = item.dataset.sample;
-        rawInputEl.value = BROKEN_SAMPLES[key];
-        sampleMenu.classList.add('hidden');
-        processJson();
-        showToast('Loaded broken sample & auto-repaired');
+        dragOverlay.classList.remove('hidden');
       });
-    });
+      dropZone.addEventListener('dragleave', () => dragOverlay.classList.add('hidden'));
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dragOverlay.classList.add('hidden');
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          rawInput.value = ev.target.result;
+          processInput(true);
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      });
 
-    // Copy, Minify, Download, Clear, Paste, Upload
-    document.getElementById('copyInputBtn').addEventListener('click', () => {
-      copyTextToClipboard(rawInputEl.value, 'Raw input copied to clipboard');
-    });
+      // Output Actions
+      document.getElementById('copyOutputBtn').addEventListener('click', () => {
+        if (!currentFormattedText) return showToast('No valid JSON output to copy');
+        copyText(currentFormattedText, 'Formatted JSON copied!');
+      });
 
-    document.getElementById('copyOutputBtn').addEventListener('click', () => {
-      copyTextToClipboard(state.formattedText, 'Repaired JSON copied to clipboard');
-    });
+      document.getElementById('minifyQuickBtn').addEventListener('click', () => {
+        if (currentParsedValue === null) return showToast('No valid JSON to minify');
+        copyText(JSON.stringify(currentParsedValue), 'Minified JSON copied!');
+      });
 
-    document.getElementById('minifyQuickBtn').addEventListener('click', () => {
-      if (state.parsedData === null) return;
-      const target = state.sortKeys ? sortObjectKeys(state.parsedData) : state.parsedData;
-      copyTextToClipboard(JSON.stringify(target), 'Minified JSON copied to clipboard');
-    });
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        if (!currentFormattedText) return showToast('No valid JSON to download');
+        const blob = new Blob([currentFormattedText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'repaired.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded repaired.json');
+      });
 
-    document.getElementById('downloadBtn').addEventListener('click', () => {
-      if (!state.formattedText) return;
-      const blob = new Blob([state.formattedText], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'repaired.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Downloaded repaired.json');
-    });
+      // Shareable Compressed URL (#data=...)
+      document.getElementById('shareUrlBtn').addEventListener('click', () => {
+        const text = rawInput.value.trim();
+        if (!text) return showToast('Enter JSON first to generate a share URL');
+        const compressed = typeof LZString !== 'undefined'
+          ? LZString.compressToEncodedURIComponent(text)
+          : encodeURIComponent(text);
+        const shareUrl = `${window.location.origin}${window.location.pathname}#data=${compressed}`;
+        window.history.replaceState(null, '', `#data=${compressed}`);
+        copyText(shareUrl, 'Shareable compressed URL copied!');
+      });
 
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      rawInputEl.value = '';
-      processJson();
-      rawInputEl.focus();
-    });
+      // Dropdowns: Samples & History
+      const sampleMenu = document.getElementById('sampleMenu');
+      const historyMenu = document.getElementById('historyMenu');
 
-    document.getElementById('pasteBtn').addEventListener('click', async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        rawInputEl.value = text;
-        processJson();
-        showToast('Pasted from clipboard');
-      } catch (_) {
-        rawInputEl.focus();
-        showToast('Press Ctrl+V / Cmd+V in the editor to paste');
+      document.getElementById('sampleMenuBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        historyMenu.classList.add('hidden');
+        sampleMenu.classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.sample-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.sample;
+          if (BROKEN_SAMPLES[key]) {
+            rawInput.value = BROKEN_SAMPLES[key];
+            if (key === 'nested_jwt' && !deepParseEnabled) {
+              deepParseEnabled = true;
+              const dpBtn = document.getElementById('deepParseBtn');
+              dpBtn.classList.add('ring-2', 'ring-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+            }
+            processInput(true);
+          }
+          sampleMenu.classList.add('hidden');
+        });
+      });
+
+      document.getElementById('historyMenuBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        sampleMenu.classList.add('hidden');
+        renderHistoryMenu();
+        historyMenu.classList.toggle('hidden');
+      });
+
+      document.getElementById('clearHistoryBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        localStorage.removeItem(HISTORY_STORAGE_KEY);
+        renderHistoryMenu();
+        showToast('History cleared');
+      });
+
+      document.addEventListener('click', () => {
+        sampleMenu.classList.add('hidden');
+        historyMenu.classList.add('hidden');
+      });
+
+      // Theme Toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+
+      // Resizable Split-Pane Divider
+      const resizer = document.getElementById('splitResizer');
+      const leftPane = document.getElementById('leftPane');
+      const workspace = document.getElementById('workspaceMain');
+      let isResizing = false;
+
+      resizer.addEventListener('mousedown', e => {
+        isResizing = true;
+        document.body.style.cursor = 'col-resize';
+        e.preventDefault();
+      });
+
+      document.addEventListener('mousemove', e => {
+        if (!isResizing) return;
+        const rect = workspace.getBoundingClientRect();
+        const pct = ((e.clientX - rect.left) / rect.width) * 100;
+        const clamped = Math.min(80, Math.max(20, pct));
+        leftPane.style.width = `${clamped}%`;
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isResizing) {
+          isResizing = false;
+          document.body.style.cursor = '';
+        }
+      });
+
+      // Initialize Lucide Icons & Load Initial Payload (URL hash or default sample)
+      if (window.lucide) lucide.createIcons();
+      renderHistoryMenu();
+
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#data=')) {
+        const encoded = hash.slice(6);
+        try {
+          const decoded = typeof LZString !== 'undefined'
+            ? LZString.decompressFromEncodedURIComponent(encoded)
+            : decodeURIComponent(encoded);
+          if (decoded) {
+            rawInput.value = decoded;
+            processInput(false);
+            showToast('Loaded shared payload from URL');
+            return;
+          }
+        } catch (_) {}
       }
-    });
 
-    // File Upload & Drag-and-Drop
-    const fileInput = document.getElementById('fileInput');
-    document.getElementById('uploadBtn').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        rawInputEl.value = ev.target.result;
-        processJson();
-        showToast(`Loaded ${file.name}`);
-      };
-      reader.readAsText(file);
-      fileInput.value = '';
-    });
-
-    const inputDropZone = document.getElementById('inputDropZone');
-    const dragOverlay = document.getElementById('dragOverlay');
-    inputDropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dragOverlay.classList.remove('hidden');
-    });
-    inputDropZone.addEventListener('dragleave', () => {
-      dragOverlay.classList.add('hidden');
-    });
-    inputDropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dragOverlay.classList.add('hidden');
-      const file = e.dataTransfer?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        rawInputEl.value = ev.target.result;
-        processJson();
-        showToast(`Loaded ${file.name}`);
-      };
-      reader.readAsText(file);
-    });
-
-    // Tree Search & Expand/Collapse All
-    document.getElementById('treeSearchInput').addEventListener('input', (e) => {
-      renderTreeView(e.target.value);
-    });
-
-    document.getElementById('expandAllBtn').addEventListener('click', () => {
-      treeRootEl.querySelectorAll('.tree-children').forEach(el => el.classList.remove('hidden'));
-      treeRootEl.querySelectorAll('.tree-footer').forEach(el => el.classList.remove('hidden'));
-      treeRootEl.querySelectorAll('.tree-collapsed-end').forEach(el => el.classList.add('hidden'));
-      treeRootEl.querySelectorAll('.tree-caret').forEach(el => el.style.transform = 'rotate(0deg)');
-    });
-
-    document.getElementById('collapseAllBtn').addEventListener('click', () => {
-      treeRootEl.querySelectorAll('.tree-children').forEach(el => el.classList.add('hidden'));
-      treeRootEl.querySelectorAll('.tree-footer').forEach(el => el.classList.add('hidden'));
-      treeRootEl.querySelectorAll('.tree-collapsed-end').forEach(el => el.classList.remove('hidden'));
-      treeRootEl.querySelectorAll('.tree-caret').forEach(el => el.style.transform = 'rotate(-90deg)');
-    });
-
-    // Theme Toggle
-    document.getElementById('themeToggleBtn').addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
-    });
-
-    // Initialize Icons & Preload Default Broken Sample on First Visit
-    lucide.createIcons();
-    rawInputEl.value = BROKEN_SAMPLES.llm;
-    processJson();
+      rawInput.value = BROKEN_SAMPLES.llm;
+      processInput(false);
+    })();
   </script>
 </body>
 </html>

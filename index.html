@@ -30,6 +30,14 @@
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
 
   <script>
+    function trackEvent(eventName, params = {}) {
+      window.dataLayer = window.dataLayer || [];
+    
+      window.dataLayer.push({
+        event: eventName,
+        ...params
+      });
+    }
     tailwind.config = {
       darkMode: 'class',
       theme: {

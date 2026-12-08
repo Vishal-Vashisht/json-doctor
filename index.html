@@ -187,6 +187,12 @@
           <span class="hidden md:inline">Deep-Parse Strings</span>
         </button>
 
+        <!-- Request Log Wrapper Toggle (Off by default) -->
+        <button id="requestLogToggleBtn" type="button" title="Wrap HTTP request logs ({...} : headers {...}) with request_args & headers" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-obsidian-700 transition cursor-pointer">
+          <i data-lucide="terminal-square" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Request Log Mode</span>
+        </button>
+
         <!-- Indentation Selector -->
         <div class="flex items-center bg-slate-100 dark:bg-obsidian-800 rounded-lg p-0.5 border border-slate-200 dark:border-obsidian-700 text-xs">
           <label for="indentSelect" class="sr-only">Indentation</label>
@@ -581,6 +587,7 @@
         this.repairs = [];
         this.counts = new Map();
         const deepParse = Boolean(options.deepParse);
+        const parseRequestLogs = Boolean(options.parseRequestLogs);
 
         if (typeof rawInput !== 'string' || !rawInput.trim()) {
           return { ok: false, error: 'Input is empty.', repairs: [], counts: new Map() };
@@ -618,16 +625,18 @@
         }
 
         // Stage 1: Single-entry log line extraction ([INFO] ... request args {...} : headers {...})
-        const singleLogResult = this.tryParseStructuredLogLine(text);
-        if (singleLogResult !== null) {
-          const finalVal = deepParse ? this.deepUnwrapStrings(singleLogResult) : singleLogResult;
-          return {
-            ok: true,
-            value: finalVal,
-            repairs: this.repairs,
-            counts: this.counts,
-            wasAlreadyValid: false
-          };
+        if (parseRequestLogs) {
+          const singleLogResult = this.tryParseStructuredLogLine(text);
+          if (singleLogResult !== null) {
+            const finalVal = deepParse ? this.deepUnwrapStrings(singleLogResult) : singleLogResult;
+            return {
+              ok: true,
+              value: finalVal,
+              repairs: this.repairs,
+              counts: this.counts,
+              wasAlreadyValid: false
+            };
+          }
         }
 
         // Stage 2: Standard single-document normalization & heuristic repair
@@ -1247,6 +1256,7 @@ Hope this helps!`,
       let currentParsedValue = null;
       let sortKeysEnabled = false;
       let deepParseEnabled = false;
+      let requestLogModeEnabled = false;
       let cachedFormattedLines = [];
       let cachedFoldBlocks = new Map();
       const collapsedLines = new Set();
@@ -1732,7 +1742,7 @@ Hope this helps!`,
           return;
         }
 
-        const result = engine.repair(raw, { deepParse: deepParseEnabled });
+        const result = engine.repair(raw, { deepParse: deepParseEnabled, parseRequestLogs: requestLogModeEnabled });
 
         if (result.ok) {
           errorStateBox.classList.add('hidden');
@@ -1932,6 +1942,16 @@ Hope this helps!`,
         processInput(false);
       });
 
+      document.getElementById('requestLogToggleBtn').addEventListener('click', e => {
+        requestLogModeEnabled = !requestLogModeEnabled;
+        e.currentTarget.classList.toggle('ring-2', requestLogModeEnabled);
+        e.currentTarget.classList.toggle('ring-emerald-500', requestLogModeEnabled);
+        e.currentTarget.classList.toggle('text-emerald-600', requestLogModeEnabled);
+        e.currentTarget.classList.toggle('dark:text-emerald-400', requestLogModeEnabled);
+        processInput(false);
+        showToast(requestLogModeEnabled ? 'Request Log Mode enabled' : 'Request Log Mode disabled');
+      });
+
       // Repair Audit Drawer
       repairLogContainer.addEventListener('click', e => {
         if (e.target.closest('.audit-pill')) {
@@ -2080,10 +2100,17 @@ Hope this helps!`,
           const key = btn.dataset.sample;
           if (BROKEN_SAMPLES[key]) {
             rawInput.value = BROKEN_SAMPLES[key];
-            if (key === 'nested_jwt' && !deepParseEnabled) {
-              deepParseEnabled = true;
-              const dpBtn = document.getElementById('deepParseBtn');
-              dpBtn.classList.add('ring-2', 'ring-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+            if (key === 'nested_jwt') {
+              if (!deepParseEnabled) {
+                deepParseEnabled = true;
+                const dpBtn = document.getElementById('deepParseBtn');
+                dpBtn.classList.add('ring-2', 'ring-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+              }
+              if (!requestLogModeEnabled) {
+                requestLogModeEnabled = true;
+                const rlBtn = document.getElementById('requestLogToggleBtn');
+                rlBtn.classList.add('ring-2', 'ring-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+              }
             }
             processInput(true);
           }

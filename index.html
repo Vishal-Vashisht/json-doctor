@@ -403,8 +403,33 @@
 
       <!-- VIEW 1: Formatted Syntax-Highlighted Code -->
       <!-- VIEW 1: Formatted Syntax-Highlighted Code with Collapsible Blocks -->
-      <div id="codeViewContainer" class="flex-1 min-h-0 min-w-0 max-h-full overflow-x-auto overflow-y-auto relative">
-        <div id="formattedOutput" class="min-w-full w-fit min-h-full code-font text-slate-800 dark:text-slate-100"></div>
+      <div id="codeViewContainer" class="flex-1 min-h-0 min-w-0 max-h-full flex flex-col overflow-hidden relative">
+        <!-- Formatted Code Key/Value Search Bar -->
+        <div class="shrink-0 px-3 py-1.5 border-b border-slate-200 dark:border-obsidian-800 bg-slate-50/50 dark:bg-obsidian-950/40 flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 max-w-sm">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="codeSearchInput" type="text" placeholder="Search keys or values in formatted JSON... (Ctrl+F)" class="w-full pl-8 pr-7 py-1 text-xs rounded-md bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-obsidian-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500">
+            <button id="codeSearchClearBtn" type="button" title="Clear Search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer select-none px-1.5 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-obsidian-800">
+              <input id="codeSearchKeysOnly" type="checkbox" class="accent-emerald-500 w-3 h-3 rounded cursor-pointer">
+              <span>Keys only</span>
+            </label>
+            <span id="codeSearchCount" class="text-[11px] font-mono text-slate-400 dark:text-slate-500 min-w-[3.5rem] text-right">0 matches</span>
+            <button id="codeSearchPrevBtn" type="button" title="Previous Match (Shift+Enter)" class="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-obsidian-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 cursor-pointer" disabled>
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="codeSearchNextBtn" type="button" title="Next Match (Enter)" class="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-obsidian-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 cursor-pointer" disabled>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <div id="codeScrollArea" class="flex-1 min-h-0 min-w-0 overflow-x-auto overflow-y-auto relative">
+          <div id="formattedOutput" class="min-w-full w-fit min-h-full code-font text-slate-800 dark:text-slate-100"></div>
+        </div>
       </div>
 
       <!-- VIEW 2: Interactive Collapsible Tree View -->
@@ -1186,6 +1211,13 @@ Hope this helps!`,
       const outputStats = document.getElementById('outputStats');
       const formattedOutput = document.getElementById('formattedOutput');
       const codeViewContainer = document.getElementById('codeViewContainer');
+      const codeScrollArea = document.getElementById('codeScrollArea');
+      const codeSearchInput = document.getElementById('codeSearchInput');
+      const codeSearchClearBtn = document.getElementById('codeSearchClearBtn');
+      const codeSearchKeysOnly = document.getElementById('codeSearchKeysOnly');
+      const codeSearchCount = document.getElementById('codeSearchCount');
+      const codeSearchPrevBtn = document.getElementById('codeSearchPrevBtn');
+      const codeSearchNextBtn = document.getElementById('codeSearchNextBtn');
       const treeViewContainer = document.getElementById('treeViewContainer');
       const diffViewContainer = document.getElementById('diffViewContainer');
       const dumpsViewContainer = document.getElementById('dumpsViewContainer');
@@ -1215,6 +1247,8 @@ Hope this helps!`,
       let cachedFormattedLines = [];
       let cachedFoldBlocks = new Map();
       const collapsedLines = new Set();
+      let searchMatchedLines = [];
+      let activeSearchMatchIdx = -1;
       let debounceTimer = null;
 
       // Utility Helpers
@@ -1225,84 +1259,153 @@ Hope this helps!`,
           .replace(/>/g, '&gt;');
       }
 
-      function showToast(msg) {
-        const toast = document.getElementById('toast');
-        const toastMsg = document.getElementById('toastMessage');
-        toastMsg.textContent = msg;
-        toast.classList.remove('translate-y-20', 'opacity-0');
-        clearTimeout(toast._timer);
-        toast._timer = setTimeout(() => {
-          toast.classList.add('translate-y-20', 'opacity-0');
-        }, 2200);
-      }
-
-      function copyText(text, label = 'Copied to clipboard') {
-        const fallbackCopy = () => {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            document.execCommand('copy');
-            showToast(label);
-          } catch (_) {
-            showToast('Failed to copy');
-          }
-          document.body.removeChild(ta);
-        };
-
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(() => showToast(label)).catch(fallbackCopy);
-        } else {
-          fallbackCopy();
-        }
-      }
-
       function sortObjectKeys(val) {
         if (Array.isArray(val)) return val.map(sortObjectKeys);
-        if (val && typeof val === 'object') {
-          return Object.keys(val).sort().reduce((acc, k) => {
-            acc[k] = sortObjectKeys(val[k]);
-            return acc;
-          }, {});
+        if (val !== null && typeof val === 'object') {
+          return Object.keys(val)
+            .sort((a, b) => a.localeCompare(b))
+            .reduce((acc, k) => {
+              acc[k] = sortObjectKeys(val[k]);
+              return acc;
+            }, {});
         }
         return val;
       }
 
-      // Input Gutter & Cursor Position Sync
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        toastMessage.textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2200);
+      }
+
+      function copyText(text, successMsg = 'Copied to clipboard') {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (_) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => showToast('Copy failed'));
+          } else {
+            showToast('Copy failed');
+          }
+        }
+        document.body.removeChild(textarea);
+      }
+
       function updateInputGutter() {
         const text = rawInput.value;
         const lines = text.split('\n');
-        const count = lines.length;
-        let gutterStr = '';
-        for (let i = 1; i <= count; i++) gutterStr += i + '\n';
-        inputGutter.textContent = gutterStr.slice(0, -1) || '1';
+        const lineCount = lines.length;
+        const nums = [];
+        for (let i = 1; i <= lineCount; i++) nums.push(i);
+        inputGutter.textContent = nums.join('\n');
 
         const pos = rawInput.selectionStart || 0;
         const before = text.slice(0, pos).split('\n');
         const ln = before.length;
         const col = before[before.length - 1].length + 1;
-        inputStats.textContent = `Ln ${ln}, Col ${col} · ${count} line${count === 1 ? '' : 's'}`;
+        inputStats.textContent = `Ln ${ln}, Col ${col} · ${lineCount} line${lineCount === 1 ? '' : 's'}`;
       }
 
-      // Syntax Highlighting for a Single JSON Line
-      function highlightJsonLine(line) {
+      // Syntax Highlighting for a Single JSON Line (with optional Search Highlight)
+      function highlightJsonLine(line, searchTerm = '', keysOnly = false) {
+        const lowerTerm = searchTerm.trim().toLowerCase();
+        const highlightMatch = text => {
+          if (!lowerTerm) return text;
+          const escapedRegex = lowerTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return text.replace(new RegExp(`(${escapedRegex})`, 'gi'), '<mark class="bg-amber-300/80 dark:bg-amber-500/45 text-slate-950 dark:text-white rounded-xs px-0.5">$1</mark>');
+        };
+
         return escapeHtml(line).replace(
           /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
           match => {
             let cls = 'syn-number';
+            const isKey = /^"/.test(match) && /:$/.test(match);
             if (/^"/.test(match)) {
-              cls = /:$/.test(match) ? 'syn-key font-medium' : 'syn-string';
+              cls = isKey ? 'syn-key font-medium' : 'syn-string';
             } else if (/true|false/.test(match)) {
               cls = 'syn-boolean font-semibold';
             } else if (/null/.test(match)) {
               cls = 'syn-null font-semibold';
             }
-            return `<span class="${cls}">${match}</span>`;
+            const inner = (!lowerTerm || (keysOnly && !isKey)) ? match : highlightMatch(match);
+            return `<span class="${cls}">${inner}</span>`;
           }
         );
+      }
+
+      // Recompute matching line numbers for Formatted Code Search
+      function updateCodeSearchMatches(jumpToFirst = true) {
+        const term = codeSearchInput.value.trim().toLowerCase();
+        const keysOnly = codeSearchKeysOnly.checked;
+        codeSearchClearBtn.classList.toggle('hidden', !term);
+        searchMatchedLines = [];
+
+        if (term && cachedFormattedLines.length) {
+          for (let i = 0; i < cachedFormattedLines.length; i++) {
+            const line = cachedFormattedLines[i];
+            if (keysOnly) {
+              const keyMatch = line.match(/^\s*"((?:\\.|[^"\\])*)"\s*:/);
+              if (keyMatch && keyMatch[1].toLowerCase().includes(term)) {
+                searchMatchedLines.push(i);
+              }
+            } else if (line.toLowerCase().includes(term)) {
+              searchMatchedLines.push(i);
+            }
+          }
+        }
+
+        if (searchMatchedLines.length === 0) {
+          activeSearchMatchIdx = -1;
+          codeSearchCount.textContent = term ? '0 matches' : '0 matches';
+          codeSearchPrevBtn.disabled = true;
+          codeSearchNextBtn.disabled = true;
+          renderFormattedCodeView();
+          return;
+        }
+
+        codeSearchPrevBtn.disabled = false;
+        codeSearchNextBtn.disabled = false;
+        if (jumpToFirst || activeSearchMatchIdx < 0 || activeSearchMatchIdx >= searchMatchedLines.length) {
+          activeSearchMatchIdx = 0;
+        }
+        focusActiveSearchMatch();
+      }
+
+      function expandBlocksContainingLine(targetLine) {
+        let changed = false;
+        for (const startLine of Array.from(collapsedLines)) {
+          const blk = cachedFoldBlocks.get(startLine);
+          if (blk && targetLine > startLine && targetLine <= blk.endLine) {
+            collapsedLines.delete(startLine);
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
+      function focusActiveSearchMatch() {
+        if (!searchMatchedLines.length || activeSearchMatchIdx < 0) return;
+        const targetLine = searchMatchedLines[activeSearchMatchIdx];
+        expandBlocksContainingLine(targetLine);
+        codeSearchCount.textContent = `${activeSearchMatchIdx + 1} / ${searchMatchedLines.length}`;
+        renderFormattedCodeView();
+
+        const rowEl = formattedOutput.querySelector(`[data-code-line="${targetLine}"]`);
+        if (rowEl) {
+          rowEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
       }
 
       // Compute Foldable { ... } and [ ... ] Line Ranges
@@ -1335,12 +1438,26 @@ Hope this helps!`,
           return;
         }
 
+        const searchTerm = codeSearchInput.value.trim();
+        const keysOnly = codeSearchKeysOnly.checked;
+        const activeTargetLine = (activeSearchMatchIdx >= 0 && searchMatchedLines[activeSearchMatchIdx] !== undefined)
+          ? searchMatchedLines[activeSearchMatchIdx]
+          : -1;
+        const matchedSet = new Set(searchMatchedLines);
+
         const rows = [];
         let i = 0;
         while (i < cachedFormattedLines.length) {
           const block = cachedFoldBlocks.get(i);
           const isCollapsed = block && collapsedLines.has(i);
           const lineNum = i + 1;
+          const isActiveMatch = i === activeTargetLine;
+          const isAnyMatch = matchedSet.has(i);
+          const rowHighlightCls = isActiveMatch
+            ? 'bg-amber-500/20 dark:bg-amber-500/20 ring-1 ring-inset ring-amber-500/50'
+            : isAnyMatch
+              ? 'bg-amber-500/5'
+              : 'hover:bg-slate-100/70 dark:hover:bg-obsidian-800/40';
 
           const arrowHtml = block
             ? `<button type="button" data-fold-line="${i}" title="${isCollapsed ? 'Expand block' : 'Collapse block'}" class="fold-btn inline-flex items-center justify-center w-4 h-4 rounded hover:bg-slate-200 dark:hover:bg-obsidian-700 text-slate-400 hover:text-emerald-500 transition cursor-pointer ml-1">${isCollapsed ? '▸' : '▾'}</button>`
@@ -1350,10 +1467,10 @@ Hope this helps!`,
             const hiddenCount = block.endLine - i - 1;
             const badgeHtml = `<button type="button" data-fold-line="${i}" class="fold-btn mx-1 px-1.5 py-0.2 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer">... ${hiddenCount} line${hiddenCount === 1 ? '' : 's'} ...</button>`;
             const tail = `${block.closeChar}${block.hasTrailingComma ? ',' : ''}`;
-            const lineContent = `${highlightJsonLine(cachedFormattedLines[i])}${badgeHtml}${escapeHtml(tail)}`;
+            const lineContent = `${highlightJsonLine(cachedFormattedLines[i], searchTerm, keysOnly)}${badgeHtml}${escapeHtml(tail)}`;
 
             rows.push(
-              `<div class="flex hover:bg-slate-100/70 dark:hover:bg-obsidian-800/40">` +
+              `<div data-code-line="${i}" class="flex ${rowHighlightCls}">` +
               `<span class="sticky left-0 z-10 select-none px-2.5 text-right text-slate-400 dark:text-slate-600 bg-slate-50/95 dark:bg-obsidian-950/90 border-r border-slate-200/70 dark:border-obsidian-800 min-w-[3.75rem] shrink-0 flex items-center justify-end">${lineNum}${arrowHtml}</span>` +
               `<span class="px-3.5 whitespace-pre">${lineContent}</span>` +
               `</div>`
@@ -1361,9 +1478,9 @@ Hope this helps!`,
             i = block.endLine + 1;
           } else {
             rows.push(
-              `<div class="flex hover:bg-slate-100/70 dark:hover:bg-obsidian-800/40">` +
+              `<div data-code-line="${i}" class="flex ${rowHighlightCls}">` +
               `<span class="sticky left-0 z-10 select-none px-2.5 text-right text-slate-400 dark:text-slate-600 bg-slate-50/95 dark:bg-obsidian-950/90 border-r border-slate-200/70 dark:border-obsidian-800 min-w-[3.75rem] shrink-0 flex items-center justify-end">${lineNum}${arrowHtml}</span>` +
-              `<span class="px-3.5 whitespace-pre">${highlightJsonLine(cachedFormattedLines[i])}</span>` +
+              `<span class="px-3.5 whitespace-pre">${highlightJsonLine(cachedFormattedLines[i], searchTerm, keysOnly)}</span>` +
               `</div>`
             );
             i++;
@@ -1629,7 +1746,7 @@ Hope this helps!`,
           collapsedLines.clear();
           const outLines = cachedFormattedLines.length;
           outputStats.textContent = `${outLines} line${outLines === 1 ? '' : 's'}`;
-          renderFormattedCodeView();
+          updateCodeSearchMatches(false);
 
           // Update Tree, Diff, Stringify & cURL Views
           renderTreeView(processedVal, document.getElementById('treeSearchInput').value);
@@ -1700,6 +1817,7 @@ Hope this helps!`,
         if (!currentFormattedText && rawInput.value.trim()) return;
 
         codeViewContainer.classList.toggle('hidden', view !== 'code');
+        codeViewContainer.classList.toggle('flex', view === 'code');
         treeViewContainer.classList.toggle('hidden', view !== 'tree');
         treeViewContainer.classList.toggle('flex', view === 'tree');
         diffViewContainer.classList.toggle('hidden', view !== 'diff');
@@ -1828,6 +1946,41 @@ Hope this helps!`,
 
       document.getElementById('treeSearchInput').addEventListener('input', e => {
         if (currentParsedValue !== null) renderTreeView(currentParsedValue, e.target.value);
+      });
+
+      // Formatted Code Search Listeners
+      codeSearchInput.addEventListener('input', () => updateCodeSearchMatches(true));
+      codeSearchKeysOnly.addEventListener('change', () => updateCodeSearchMatches(true));
+      codeSearchClearBtn.addEventListener('click', () => {
+        codeSearchInput.value = '';
+        updateCodeSearchMatches(true);
+        codeSearchInput.focus();
+      });
+      codeSearchNextBtn.addEventListener('click', () => {
+        if (!searchMatchedLines.length) return;
+        activeSearchMatchIdx = (activeSearchMatchIdx + 1) % searchMatchedLines.length;
+        focusActiveSearchMatch();
+      });
+      codeSearchPrevBtn.addEventListener('click', () => {
+        if (!searchMatchedLines.length) return;
+        activeSearchMatchIdx = (activeSearchMatchIdx - 1 + searchMatchedLines.length) % searchMatchedLines.length;
+        focusActiveSearchMatch();
+      });
+      codeSearchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (e.shiftKey) codeSearchPrevBtn.click();
+          else codeSearchNextBtn.click();
+        } else if (e.key === 'Escape') {
+          codeSearchClearBtn.click();
+        }
+      });
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && currentView === 'code' && currentParsedValue !== null) {
+          e.preventDefault();
+          codeSearchInput.focus();
+          codeSearchInput.select();
+        }
       });
 
       document.getElementById('expandAllBtn').addEventListener('click', () => {
